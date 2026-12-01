@@ -3,5 +3,32 @@
   "theme": {
     "name": "catpuccin-transparent",
     "mode": "system"
+  },
+  "keybinds": {
+    "command.palette.show": "ctrl+k",
+
+    // chat scrolling
+    "session.page.down": "alt+e,pagedown",
+    "session.page.up": "alt+y,pageup",
+    "session.line.down": "ctrl+e,ctrl+alt+e",
+    "session.line.up": "ctrl+y,ctrl+alt+y",
+
+    "session.tab.next": "alt+n,alt+down",
+    "session.tab.previous": "alt+p,alt+up",
+
+    "session.message.previous": "alt+o",
+    "session.message.next": "alt+i",
+
+    "pane.focus.left": "<leader>h,<leader>left",
+    "pane.focus.right": "<leader>l,<leader>right",
+    "terminal.select": "<leader>j,<leader>down",
+    "terminal.close": "<leader>k,<leader>up",
+    "session.list": "<leader>o",
+
+    "diff.open": "<leader>d",
+    "opencode.settings": "<leader>p"
+  },
+  "leader": {
+    "timeout": 1500
   }
 }
