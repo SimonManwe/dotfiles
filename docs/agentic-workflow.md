@@ -106,14 +106,15 @@ Triage:
 
 - `/review` and `/review-deep` write
   `<Documents>/reviews/<repository>/<ticket or branch>/<YYYY-MM-DD_HHMMSS>-<review|deep>/report.md`, where `<Documents>`
-  is `xdg-user-dir DOCUMENTS` (`~/Dokumente` on the work machine). Reports survive reboots, so earlier rounds stay
-  available.
+  is `xdg-user-dir DOCUMENTS` (`~/Dokumente` on the work machine, fallback `~/Documents`). Reports survive reboots, so
+  earlier rounds stay available. They quote company code: keep `<Documents>` out of any cloud sync.
 - `<repository>` is the main checkout's directory name, so worktrees (workmux, OpenCode) share it and are separated by
   branch. `<ticket or branch>` is the first ticket key in the reviewed branch name (`OS-10505`), otherwise the branch
   name. For a range (`A...B`) the reviewed branch is `B`, so a colleague's branch is filed under its ticket even when I
   am on another branch. A commit range is filed under the commit (`450c9d1d94^2` → `450c9d1d94-2`).
 - `/fix-review` reads the newest report for the checked-out branch, so it works in a new session or after compaction.
-  It stops if the branch or HEAD changed since the review.
+  Each run folder records its reviewed branch, so two branches of the same ticket don't pick up each other's reports. It
+  stops if the branch or HEAD changed since the review.
 - Finding IDs never change and are never reused: `R` for `/review`, the lens letter for `/review-deep`. Duplicates
   across lenses are joined (`C1 = S2`) and resolved together.
 - Every fix round and verification is appended to the report, with the reviewer session ID.
@@ -276,3 +277,7 @@ opencode api get '/api/agent?location[directory]=<project>' \
 Neovim formats Markdown on save with `prettier --prose-wrap=always --print-width=120`, which joins lines within a
 paragraph. In command files, put `$ARGUMENTS` and shell lines (`` !`…` ``) in their own paragraph or bullet so they stay
 separate.
+
+Never put `$ARGUMENTS` inside a `` !`…` `` block. OpenCode inserts the arguments as raw text and runs the block before
+any permission check or policy, and arguments can carry shell syntax: git allows `;`, `$`, `&`, and `()` in branch
+names. Let the agent run such commands with its shell tool instead.

@@ -7,7 +7,7 @@ Fix these review findings: $ARGUMENTS
 
 - The arguments are finding IDs (e.g. `R1 S2`), optionally followed by notes from me on how to fix them.
 
-Review report for this checkout:
+Review report for this branch:
 
 !`sh ~/.config/opencode/scripts/review-report.sh show`
 

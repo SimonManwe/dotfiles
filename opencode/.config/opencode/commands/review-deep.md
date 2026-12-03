@@ -70,7 +70,9 @@ Don't fix anything until I decide.
 
 ## 6. Save the report
 
-- Report path: !`sh ~/.config/opencode/scripts/review-report.sh new deep $ARGUMENTS`
+- Report path: run `sh ~/.config/opencode/scripts/review-report.sh new deep '<scope>'` with your shell tool and use
+  the path it prints. `<scope>` is the scope exactly as I gave it, as one single-quoted argument with every `'` written
+  as `'\''`; leave the argument out if I gave none.
 - Checkout: !`git rev-parse --show-toplevel`
 - Branch: !`git rev-parse --abbrev-ref HEAD`
 - HEAD: !`git rev-parse --short HEAD`
