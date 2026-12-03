@@ -91,7 +91,9 @@ Triage:
 - **Skeptic (`/review-deep` only):** my own coding model, in a fresh session, tries to refute every Blocker and Major
   before I read them. It differs from the lens models, so it does not repeat their misreadings; but it shares the blind
   spots of the code's author. `Refuted` needs quoted counter-evidence, "I don't see it" is only `Uncertain`, and refuted
-  findings stay in the table and can still be fixed by ID. Check the counter-evidence before dropping a finding.
+  findings stay in the table and can still be fixed by ID. Check the counter-evidence before dropping a finding. New
+  findings from it take the prefix of the finding it was checking, so `/fix-review` verifies them with that lens. Its
+  questions can rest on wrong premises too (it once claimed CI had no PHPStan job, missing the `include:` list).
 - **Severity follows a rubric** in `reviewer.md`: effects that cannot be undone (wrong person's data, wrong data sent
   out, a stopped production process) stay Blocker even when rare. Before the rubric, the same duplicated helper was
   Major in one run and Minor in another. Still judge by the scenario, not the label.
@@ -127,8 +129,9 @@ Triage:
   report's `Facts:` line names the file, or why it was skipped or failed. `/review` passes the file to the reviewer;
   `/review-deep` passes each lens only its sections (I: breaking changes, data and deploy, plugins added to stacks; P:
   performance; C: error handling and tests; S: security; D: architecture and conventions). Reviewers treat facts as
-  leads, never as findings. Limits: untracked files are not analysed (stage them in lazygit to include them), and the
-  tool only exists on branches whose `composer.lock` contains the package.
+  leads, never as findings, and list every high or medium fact they got as confirmed (finding ID) or ruled out (reason),
+  so a dropped fact is visible. Limits: untracked files are not analysed (stage them in lazygit to include them), and
+  the tool only exists on branches whose `composer.lock` contains the package.
 
 ## 4. Framing a task
 
@@ -248,9 +251,10 @@ Things I am watching before turning them into rules (detect before prevent):
 - **Show only the fix's diff:** stage everything in lazygit before `/fix-review`, so `git diff` shows only the fix. Not
   adopted yet. The permission side is settled: per the V2 permission docs, a pattern ending in ` *` also matches the
   command without arguments, so the reviewer's `git diff *` allows a plain `git diff`.
-- **Lean reviewer:** `reviewer.md` denies every tool except reading, docs lookups (`webfetch`, `skill`), and read-only
-  git, and stops after 120 steps. Docs lookups stay allowed because a review used them for its best finding. Watch
-  whether a review hits the step limit.
+- **Lean reviewer:** `reviewer.md` denies every tool except reading, docs lookups (`webfetch`, the `opencode` skill),
+  and read-only git, and stops after 120 steps. Docs lookups stay allowed because a review used them for its best
+  finding. Other skills stay denied: with all skills allowed, reviewers loaded Spryker's `code-review` workflow skill,
+  and the agent rule overrode the project's own skill denies. Watch whether a review hits the step limit.
 - **Heavy tests from `/fix-review`:** once wrote a 40-line test that re-runs the test binary to prove a removed
   `eprintln!` stays removed. Rule candidate if it recurs: "write a test only if it is worth keeping; for removals the
   diff is the evidence."

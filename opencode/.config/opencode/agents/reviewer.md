@@ -27,12 +27,13 @@ permissions:
   - action: grep
     resource: "*"
     effect: allow
-  # Docs lookups: verifying APIs against official docs needs them.
+  # Docs lookups: verifying APIs against official docs needs them. Only the opencode skill: other skills are
+  # main-session workflows, and allowing all of them would override a project's skill denies.
   - action: webfetch
     resource: "*"
     effect: allow
   - action: skill
-    resource: "*"
+    resource: opencode
     effect: allow
   # Repeated from the global config: the deny-all above overrides it.
   - action: external_directory
@@ -87,6 +88,8 @@ Facts from static analysis (a `facts.md` path, or a `Facts from static analysis:
 - Counts are static: check how often the caller runs and whether Spryker core wraps it in a loop.
 - No fact is no evidence that a problem doesn't exist.
 - Skip `info` facts and the change map. "Already before the change" is background only.
+- Under **Facts**, before what you could not verify, list every `high` or `medium` fact you were given, one line each:
+  `<check ID>` → `<finding ID>`, or `ruled out:` the reason with `file:line`.
 
 Run shell commands one at a time: only `git diff`, `git log`, `git show`, `git status`, `git grep`, and `git ls-tree`
 (with arguments) are allowed, and chained commands (`;`, `&&`, `|`) are denied as a whole. If a command is denied, retry
@@ -235,7 +238,8 @@ than a missed one.
 4. Use the severity rules above; change a severity only with a reason.
 
 Do not add findings, unless refuting one reveals a different real problem: report it in the normal format, numbered
-after the highest existing ID with the same prefix; never reuse an ID.
+after the highest existing ID with the prefix of the finding you were checking (e.g. `D2` while checking `D1`); never
+reuse an ID.
 
 Output one line per ID: `<ID>` · `Confirmed` | `Refuted` | `Uncertain` · severity unchanged | → `<new severity>` (why) —
 the `file:line` and quoted lines that decide it. Then any new findings. The normal verdict does not apply.

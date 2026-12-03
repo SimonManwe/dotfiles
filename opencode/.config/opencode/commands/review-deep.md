@@ -56,7 +56,8 @@ none. It prints the report path, then one `Facts:` line.
 
   No lens gets Context, Work per call, Already before the change, or the Change map.
 
-- Do not pass your own reasoning, justifications, or claims that the code works.
+- Do not pass your own reasoning, justifications, claims that the code works, or output instructions: the reviewer
+  agent defines its own output format.
 - Print one line per lens: `Lens <letter>: <model> (session: <id>)`.
 - Wait until every reviewer has finished before you merge. If one fails, say which and why, and merge the others.
 
@@ -76,11 +77,12 @@ none. It prints the report path, then one `Facts:` line.
 - If the merged findings contain no Blocker or Major, state `Skeptic: skipped (no Blocker or Major)` and go on.
 - Otherwise launch one `reviewer` subagent without a model, so it runs on your own model. Start its prompt with
   `Mode: skeptic`, then pass the resolved scope, its changed files, and every Blocker and Major finding verbatim, a
-  joined entry (`C2 = S1`) once with all its IDs. Pass no verdicts and no reasoning of your own. With more than 6 such
-  findings, split them into parallel skeptic runs of up to 6.
+  joined entry (`C2 = S1`) once with all its IDs. Pass no verdicts, reasoning, or output instructions of your own.
+  With more than 6 such findings, split them into parallel skeptic runs of up to 6.
 - Print `Skeptic: <model> (session: <id>)`.
 - Add the skeptic's verdict to the summary table (`Confirmed`, `Refuted`, or `Uncertain`, plus a severity change if it
-  proposes one) and new findings from it as their own rows. Below the overall verdict, add
+  proposes one) and new findings from it as their own rows. They carry the prefix of the finding it was checking, so
+  `/fix-review` verifies them with that lens. Below the overall verdict, add
   `After skeptic: <n> confirmed, <k> uncertain, <r> refuted`.
 - The rules of step 4 still apply: refuted findings stay in the table with their verdict, and I decide.
 

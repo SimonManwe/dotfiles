@@ -43,9 +43,7 @@
     // Review reports (scripts/review-report.sh): `xdg-user-dir DOCUMENTS` differs per machine and locale.
     { "action": "external_directory", "resource": "~/Dokumente/reviews/*", "effect": "allow" },
     { "action": "external_directory", "resource": "~/Documents/reviews/*", "effect": "allow" },
-    // /review and /review-deep run scripts/review-report.sh with the shell tool. `scripts` is a stow symlink; both
-    // forms are listed until the logs show which one the check matches.
+    // /review and /review-deep run scripts/review-report.sh with the shell tool (`scripts` is a stow symlink).
     { "action": "external_directory", "resource": "~/.config/opencode/scripts/*", "effect": "allow" },
-    { "action": "external_directory", "resource": "~/projects/personal/dotfiles/opencode/.config/opencode/scripts/*", "effect": "allow" },
   ],
 }

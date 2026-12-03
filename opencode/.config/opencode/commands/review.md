@@ -35,7 +35,8 @@ Context for the reviewer:
 
 - Pass the resolved scope, its changed files, and the task's acceptance criteria if known.
 - If the `Facts:` line names a file, pass its path as facts from static analysis.
-- Do not pass your own reasoning, justifications, or claims that the code works.
+- Do not pass your own reasoning, justifications, claims that the code works, or output instructions: the reviewer
+  agent defines its own output format.
 
 Relay the findings unchanged. Don't fix anything until I decide.
 
