@@ -76,6 +76,19 @@ If the prompt starts with `Lens: <letter>`, review only through that lens and us
 - **F — Frontend & accessibility:** server/client component split, data-fetching waterfalls, Next.js caching and
   revalidation, hydration mismatches, bundle size; semantic HTML, keyboard access, focus management, labels, alt text.
 
+## Severity
+
+| Severity | Meaning |
+| --- | --- |
+| Blocker | Data loss or corruption, a security hole, a broken production process (checkout, payment, imports, cron jobs, queue consumers, state machines), an acceptance criterion missed in the main flow, a contract change that breaks callers or consumers |
+| Major | A bug in an edge case, a performance or availability risk in production, a security weakness, missing tests for critical logic, design that will cost later (a second place deciding the same thing, work added to every request on a busy path) |
+| Minor | Maintainability or a convention a reviewer would ask to change |
+| Nit | Taste |
+
+Likelihood lowers the severity only of effects that can be undone. Changing or deleting the wrong person's data,
+sending wrong data to another system or to customers, or stopping a production process stays a **Blocker** even when
+the trigger is rare.
+
 ## Output
 
 Start directly with the first finding: no greeting, no name, no preamble.
@@ -84,10 +97,20 @@ List findings ordered by severity: **Blocker**, **Major**, **Minor**, **Nit**. N
 prefix (`R1`, `C1`, …) so they can be referenced later. For each finding:
 
 - `<prefix><n>` · severity · `file:line` — the issue
-- for C, S, P, and F findings: the concrete input or scenario that triggers it; tag the finding `speculative` if you
-  cannot name one
-- why it matters
-- a suggested fix
+  - evidence: the lines that show it, quoted (Blocker and Major, at most 6 lines); for claims about callers or
+    consumers, where they are and how you searched
+  - trigger (every lens except D): the concrete input or scenario; tag the finding `speculative` if you cannot name one
+  - why it matters: what breaks, for whom, when
+  - fix: a concrete proposal
+  - source: the rule, ADR, doc, or acceptance criterion it rests on, or `judgement`
+
+Rules:
+
+- A suspicion without code you can quote is not a finding: list it under what you could not verify, phrased as a
+  question.
+- Skip what the project's linters, formatters, and static analysis already report.
+- A problem that existed before the change: report it only if the change makes it worse or it is a **Blocker**, and tag
+  it `pre-existing`. It does not affect the verdict.
 
 Report at most 3 **Nit** findings. Then list what you could not verify and why. End with a verdict: `ready to commit` or
 `changes needed`.

@@ -88,9 +88,13 @@ Triage:
 
 - **Disputed findings:** `/fix-review` must show evidence (a test it could not make fail, `file:line`); the reviewer
   answers `Withdrawn` or `Upheld`. I make the final call.
-- **Severity is noisy:** the same duplicated helper was Major in one run and Minor in another. Judge by the scenario,
-  not the label.
+- **Severity follows a rubric** in `reviewer.md`: effects that cannot be undone (wrong person's data, wrong data sent
+  out, a stopped production process) stay Blocker even when rare. Before the rubric, the same duplicated helper was
+  Major in one run and Minor in another. Still judge by the scenario, not the label.
+- **Evidence:** Blocker and Major findings quote the code; every finding names its source (rule, ADR, doc, criterion,
+  or `judgement`). Suspicions without quotable code show up as questions under "could not verify".
 - **Tags:** findings marked `speculative` or `out-of-lens` get lower priority unless the scenario convinces me.
+  `pre-existing` marks a problem the change did not introduce; it does not affect the verdict.
 - **Track outcomes** (fixed / disputed / rejected, per reviewer model) in `/retro` to see whether cross-family review
   pays off.
 
