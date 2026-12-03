@@ -2,11 +2,12 @@
 # Review report paths, used by /review, /review-deep and /fix-review.
 # Layout: <documents>/reviews/<repository>/<ticket or branch>/<YYYY-MM-DD_HHMMSS>-<review|deep>/report.md
 # <repository> is the main checkout's directory name, so worktrees of one repository share it. Each run folder records
-# the reviewed branch in `branch`, so `show` keeps branches of the same ticket apart.
+# the reviewed branch in `branch`, so `show` keeps branches of the same ticket apart. In projects that have
+# vendor/bin/review-facts (Spryker), `new` also writes its facts to <run>/facts.
 set -eu
 
 usage() {
-	echo "usage: review-report.sh new <review|deep> [scope] | show" >&2
+	echo "usage: review-report.sh new <review|deep> [scope] | show | base" >&2
 	exit 2
 }
 
@@ -63,6 +64,76 @@ key_for() {
 	printf '\n'
 }
 
+# Base branch for the `branch` scope: the first remote default branch that exists, otherwise `none`.
+default_base() {
+	for ref in origin/HEAD origin/main origin/master origin/develop; do
+		if git rev-parse --verify --quiet "$ref" >/dev/null; then
+			git rev-parse --abbrev-ref "$ref"
+			return
+		fi
+	done
+	echo none
+}
+
+# Runs vendor/bin/review-facts for the scope into <run>/facts and prints exactly one `Facts:` line. Never fails.
+# Scopes: none, `branch [<base>]`, a range `A...B` or `A..B`, a single ref, or a path (skipped: the tool can't
+# limit the diff to it).
+facts() {
+	facts_scope=$1
+	facts_dir=$2
+	facts_tool="$(git rev-parse --show-toplevel)/vendor/bin/review-facts"
+	if [ ! -x "$facts_tool" ]; then
+		echo "Facts: skipped (vendor/bin/review-facts not found)"
+		return
+	fi
+	facts_head=
+	facts_working_tree=1
+	case "$facts_scope" in
+	"")
+		facts_base=HEAD
+		;;
+	branch | "branch "*)
+		facts_base=$(printf '%s\n' "${facts_scope#branch}" | tr -d '[:space:]')
+		[ -n "$facts_base" ] || facts_base=$(default_base)
+		if [ "$facts_base" = none ]; then
+			echo "Facts: skipped (no default base)"
+			return
+		fi
+		;;
+	*..*)
+		if [ -e "$facts_scope" ]; then
+			echo "Facts: skipped (path scope)"
+			return
+		fi
+		facts_base=${facts_scope%%..*}
+		facts_head=${facts_scope##*..}
+		facts_base=${facts_base:-HEAD}
+		facts_head=${facts_head:-HEAD}
+		facts_working_tree=0
+		;;
+	*)
+		if ! git rev-parse -q --verify "$facts_scope^{commit}" >/dev/null; then
+			echo "Facts: skipped (path scope)"
+			return
+		fi
+		facts_base=$facts_scope
+		;;
+	esac
+	facts_note=
+	if [ "$facts_working_tree" = 1 ] && [ -n "$(git ls-files --others --exclude-standard | head -n 1)" ]; then
+		facts_note=" (untracked files not analysed)"
+	fi
+	mkdir -p "$facts_dir"
+	set -- --base "$facts_base" --out "$facts_dir"
+	[ -z "$facts_head" ] || set -- "$@" --head "$facts_head"
+	[ "$facts_working_tree" = 0 ] || set -- "$@" --working-tree
+	if "$facts_tool" "$@" >"$facts_dir/review-facts.log" 2>&1 && [ -f "$facts_dir/facts.md" ]; then
+		echo "Facts: $facts_dir/facts.md$facts_note"
+	else
+		echo "Facts: failed ($(grep -v '^[[:space:]]*$' "$facts_dir/review-facts.log" | tail -n 1))"
+	fi
+}
+
 case "${1:-}" in
 new)
 	[ $# -ge 2 ] || usage
@@ -77,6 +148,10 @@ new)
 	mkdir -p "$run_dir"
 	printf '%s\n' "$branch" >"$run_dir/branch"
 	printf '%s/report.md\n' "$run_dir"
+	facts "${1:-}" "$run_dir/facts"
+	;;
+base)
+	default_base
 	;;
 show)
 	branch=$(checked_out_branch)

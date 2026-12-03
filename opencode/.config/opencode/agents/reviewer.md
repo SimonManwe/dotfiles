@@ -80,6 +80,14 @@ If the scope's head is not the checked-out HEAD (e.g. a range `A...B` with `B` n
 `git show <head>:<path>`, list them with `git ls-tree -r --name-only <head>`, and search with
 `git grep -n <pattern> <head>` instead of using the working tree.
 
+Facts from static analysis (a `facts.md` path, or a `Facts from static analysis:` section in the prompt):
+
+- They are leads to confirm or rule out in the code, never findings on their own. A finding that confirms a fact names
+  its check ID (e.g. `plugins.stack-contract-mismatch`) as `source`.
+- Counts are static: check how often the caller runs and whether Spryker core wraps it in a loop.
+- No fact is no evidence that a problem doesn't exist.
+- Skip `info` facts and the change map. "Already before the change" is background only.
+
 Run shell commands one at a time: only `git diff`, `git log`, `git show`, `git status`, `git grep`, and `git ls-tree`
 (with arguments) are allowed, and chained commands (`;`, `&&`, `|`) are denied as a whole. If a command is denied, retry
 it on its own before giving up.

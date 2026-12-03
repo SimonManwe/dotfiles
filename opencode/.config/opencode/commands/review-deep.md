@@ -15,7 +15,12 @@ Resolve the scope first:
 - A path: its uncommitted changes against HEAD, including its untracked files. Changed files:
   `git diff HEAD --stat -- <path>` plus its untracked files.
 
-Default base: !`base=; for r in origin/HEAD origin/main origin/master origin/develop; do git rev-parse --verify --quiet "$r" >/dev/null && { base=$(git rev-parse --abbrev-ref "$r"); break; }; done; echo "${base:-none}"`
+Default base: !`sh ~/.config/opencode/scripts/review-report.sh base`
+
+Before choosing the lenses, create the report folder: run
+`sh ~/.config/opencode/scripts/review-report.sh new deep '<scope>'` with your shell tool. `<scope>` is the scope
+exactly as I gave it, as one single-quoted argument with every `'` written as `'\''`; leave the argument out if I gave
+none. It prints the report path, then one `Facts:` line.
 
 ## 1. Choose the lenses
 
@@ -38,6 +43,19 @@ Default base: !`base=; for r in origin/HEAD origin/main origin/master origin/dev
 
 - Launch all lens reviewers at once. Start each prompt with `Lens: <letter>`, then pass the resolved scope, its changed
   files, and the task's acceptance criteria if known.
+- If the `Facts:` line names a file, read it and add each lens's facts to its prompt under
+  `Facts from static analysis:`, verbatim with their sub-bullets. A lens without facts gets no such section.
+
+  | Lens | Facts from these sections of `facts.md` |
+  | --- | --- |
+  | I | Breaking changes; Data and deploy; `work.plugin-added` from Performance; `boundary.plugin-from-other-application` from Architecture and conventions |
+  | P | Performance, without `work.plugin-added` |
+  | C | Error handling; Tests |
+  | S | Security |
+  | D | Architecture and conventions, without `boundary.plugin-from-other-application` |
+
+  No lens gets Context, Work per call, Already before the change, or the Change map.
+
 - Do not pass your own reasoning, justifications, or claims that the code works.
 - Print one line per lens: `Lens <letter>: <model> (session: <id>)`.
 - Wait until every reviewer has finished before you merge. If one fails, say which and why, and merge the others.
@@ -70,9 +88,7 @@ Don't fix anything until I decide.
 
 ## 6. Save the report
 
-- Report path: run `sh ~/.config/opencode/scripts/review-report.sh new deep '<scope>'` with your shell tool and use
-  the path it prints. `<scope>` is the scope exactly as I gave it, as one single-quoted argument with every `'` written
-  as `'\''`; leave the argument out if I gave none.
+- Report path: the path printed before the review.
 - Checkout: !`git rev-parse --show-toplevel`
 - Branch: !`git rev-parse --abbrev-ref HEAD`
 - HEAD: !`git rev-parse --short HEAD`
@@ -84,6 +100,7 @@ Don't fix anything until I decide.
 - Checkout: <path>
 - Branch: <branch> @ <HEAD>
 - Scope: <resolved scope, or "all uncommitted changes"; for a branch, include the base and merge base>
+- Facts: <the `Facts:` line without its label>
 - Lenses: <letters that ran, plus "F skipped" if applicable>
 
 ## Reviewers
