@@ -77,7 +77,7 @@ it and defeats the fresh-eyes review.
 | Command | Reviewers | Use for | Cost |
 | --- | --- | --- | --- |
 | `/review` | 1 generalist, IDs `R1…` | Every slice | 1 reviewer run |
-| `/review-deep` | 1 per lens: `C` correctness, `S` security, `P` persistence & performance, `D` design, `I` impact outside the diff, `F` frontend (only if frontend files changed) | Risky changes (auth, money, PII, data model, hot paths), before an MR | ~6× `/review` |
+| `/review-deep` | 1 per lens: `C` correctness, `S` security, `P` persistence & performance, `D` design, `I` impact outside the diff, `F` frontend (only if frontend files changed); then a skeptic for Blockers and Majors | Risky changes (auth, money, PII, data model, hot paths), before an MR | ~6× `/review`, +1 run with a Blocker or Major |
 | `/fix-review` | Resumes or relaunches the reviewer per ID prefix | Findings I picked | 1 fix round + 1 verification |
 
 `/review-deep` assigns the lenses round-robin to the newest models of the families I am not coding with, so their blind
@@ -88,6 +88,10 @@ Triage:
 
 - **Disputed findings:** `/fix-review` must show evidence (a test it could not make fail, `file:line`); the reviewer
   answers `Withdrawn` or `Upheld`. I make the final call.
+- **Skeptic (`/review-deep` only):** my own coding model, in a fresh session, tries to refute every Blocker and Major
+  before I read them. It differs from the lens models, so it does not repeat their misreadings; but it shares the blind
+  spots of the code's author. `Refuted` needs quoted counter-evidence, "I don't see it" is only `Uncertain`, and refuted
+  findings stay in the table and can still be fixed by ID. Check the counter-evidence before dropping a finding.
 - **Severity follows a rubric** in `reviewer.md`: effects that cannot be undone (wrong person's data, wrong data sent
   out, a stopped production process) stay Blocker even when rare. Before the rubric, the same duplicated helper was
   Major in one run and Minor in another. Still judge by the scenario, not the label.

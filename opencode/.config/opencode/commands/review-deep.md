@@ -1,5 +1,5 @@
 ---
-description: Thorough review with one focused reviewer per lens (correctness, security, persistence & performance, design, impact, frontend)
+description: Thorough review with one focused reviewer per lens (correctness, security, persistence & performance, design, impact, frontend) and a skeptic for Blockers and Majors
 agent: build
 ---
 
@@ -53,9 +53,22 @@ Default base: !`base=; for r in origin/HEAD origin/main origin/master origin/dev
 - Below it, the full text of every Blocker and Major finding, verbatim. Minor and Nit details are in the report.
 - Then each lens's "could not verify" list and verdict, verbatim. Overall verdict: `changes needed` if any lens says so.
 
+## 5. Skeptic
+
+- If the merged findings contain no Blocker or Major, state `Skeptic: skipped (no Blocker or Major)` and go on.
+- Otherwise launch one `reviewer` subagent without a model, so it runs on your own model. Start its prompt with
+  `Mode: skeptic`, then pass the resolved scope, its changed files, and every Blocker and Major finding verbatim, a
+  joined entry (`C2 = S1`) once with all its IDs. Pass no verdicts and no reasoning of your own. With more than 6 such
+  findings, split them into parallel skeptic runs of up to 6.
+- Print `Skeptic: <model> (session: <id>)`.
+- Add the skeptic's verdict to the summary table (`Confirmed`, `Refuted`, or `Uncertain`, plus a severity change if it
+  proposes one) and new findings from it as their own rows. Below the overall verdict, add
+  `After skeptic: <n> confirmed, <k> uncertain, <r> refuted`.
+- The rules of step 4 still apply: refuted findings stay in the table with their verdict, and I decide.
+
 Don't fix anything until I decide.
 
-## 5. Save the report
+## 6. Save the report
 
 - Report path: !`sh ~/.config/opencode/scripts/review-report.sh new deep $ARGUMENTS`
 - Checkout: !`git rev-parse --show-toplevel`
@@ -76,6 +89,7 @@ Don't fix anything until I decide.
 | Prefix | Model | Session |
 | --- | --- | --- |
 | C | <model id> | <session id> |
+| skeptic | <model id> | <session id> |
 
 ## Summary
 
@@ -86,6 +100,10 @@ Don't fix anything until I decide.
 ### Lens C
 
 <reviewer output, verbatim>
+
+## Skeptic
+
+<skeptic output, verbatim, or "skipped (no Blocker or Major)">
 ```
 
 If you cannot write the file, say so; the findings stay in this conversation. End with:

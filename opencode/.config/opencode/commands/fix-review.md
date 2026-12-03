@@ -53,8 +53,8 @@ Append to the report file:
 ## 5. Verify with the reviewer
 
 - Group the IDs by prefix. For each prefix, continue the most recent reviewer session in the report's Reviewers table
-  for that prefix (subagent tool with that session ID) and ask it to verify in verification mode. Verify all prefixes at
-  once.
+  for that prefix (subagent tool with that session ID; never the `skeptic` row) and ask it to verify in verification
+  mode. Verify all prefixes at once.
 - Resuming only works for reviewers started from this session. If it fails, launch a new `reviewer` with the model from
   that row, starting its prompt with `Lens: <prefix>` unless the prefix is `R`, add a row for it to the Reviewers table
   (same prefix, model, new session ID), and tell me you did.
@@ -65,7 +65,8 @@ Append to the report file:
 ## 6. Stop
 
 Show a table of ID, fix status, and reviewer verdict, then any new findings. Then list the IDs in the report (including
-new ones from verifications) that no verification has marked `Resolved` or `Withdrawn` yet, as `Still open: …` (or
-`Still open: none`). IDs that the report's Summary joins with `=` are one finding: if one of them is `Resolved` or
-`Withdrawn`, list the others as resolved too, shown as `S2 (= C1)`. Do not start another round; I decide what happens
-next.
+new ones from verifications or the skeptic) that no verification has marked `Resolved` or `Withdrawn` yet, as
+`Still open: …` (or `Still open: none`). IDs the skeptic marked `Refuted` and nobody fixed are not open: list them as
+`Refuted (not fixed): …` instead. IDs that the report's Summary joins with `=` are one finding: if one of them is
+`Resolved` or `Withdrawn`, list the others as resolved too, shown as `S2 (= C1)`. Do not start another round; I decide
+what happens next.
