@@ -57,7 +57,7 @@ Don't fix anything until I decide.
 
 ## 5. Save the report
 
-- Report path: !`sh ~/.config/opencode/scripts/review-report.sh new`
+- Report path: !`sh ~/.config/opencode/scripts/review-report.sh new deep $ARGUMENTS`
 - Checkout: !`git rev-parse --show-toplevel`
 - Branch: !`git rev-parse --abbrev-ref HEAD`
 - HEAD: !`git rev-parse --short HEAD`

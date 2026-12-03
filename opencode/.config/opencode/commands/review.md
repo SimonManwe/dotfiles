@@ -35,7 +35,7 @@ Relay the findings unchanged. Don't fix anything until I decide.
 
 Then save the review report so `/fix-review` can use it, even from a new session:
 
-- Report path: !`sh ~/.config/opencode/scripts/review-report.sh new`
+- Report path: !`sh ~/.config/opencode/scripts/review-report.sh new review $ARGUMENTS`
 - Checkout: !`git rev-parse --show-toplevel`
 - Branch: !`git rev-parse --abbrev-ref HEAD`
 - HEAD: !`git rev-parse --short HEAD`

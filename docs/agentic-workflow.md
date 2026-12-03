@@ -96,17 +96,23 @@ Triage:
 
 ### Review reports
 
-- `/review` and `/review-deep` write `/tmp/opencode/reviews/<checkout>-<hash>-<timestamp>.md`. The key is the directory
-  name plus a hash of the full checkout path, so worktrees (workmux, OpenCode) never share reports.
-- `/fix-review` reads the newest report for the current checkout, so it works in a new session or after compaction. It
-  stops if the branch or HEAD changed since the review.
+- `/review` and `/review-deep` write
+  `<Documents>/reviews/<repository>/<ticket or branch>/<YYYY-MM-DD_HHMMSS>-<review|deep>/report.md`, where `<Documents>`
+  is `xdg-user-dir DOCUMENTS` (`~/Dokumente` on the work machine). Reports survive reboots, so earlier rounds stay
+  available.
+- `<repository>` is the main checkout's directory name, so worktrees (workmux, OpenCode) share it and are separated by
+  branch. `<ticket or branch>` is the first ticket key in the reviewed branch name (`OS-10505`), otherwise the branch
+  name. For a range (`A...B`) the reviewed branch is `B`, so a colleague's branch is filed under its ticket even when I
+  am on another branch. A commit range is filed under the commit (`450c9d1d94^2` → `450c9d1d94-2`).
+- `/fix-review` reads the newest report for the checked-out branch, so it works in a new session or after compaction.
+  It stops if the branch or HEAD changed since the review.
 - Finding IDs never change and are never reused: `R` for `/review`, the lens letter for `/review-deep`. Duplicates
   across lenses are joined (`C1 = S2`) and resolved together.
 - Every fix round and verification is appended to the report, with the reviewer session ID.
 - A session can only resume reviewers it started itself. In a new session, `/fix-review` starts a new reviewer with the
   same model and lens and adds it to the Reviewers table.
-- `/tmp` is cleared on reboot. That is fine: a review is cheap to repeat. Anything worth keeping goes into an ADR or
-  `/retro`.
+- Both possible `<Documents>` paths are allowed as `external_directory` in `opencode.jsonc`. On a machine with another
+  documents directory, add it there, or every report write asks for permission.
 
 ## 4. Framing a task
 
