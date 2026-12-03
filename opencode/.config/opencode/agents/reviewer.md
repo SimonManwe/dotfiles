@@ -1,8 +1,8 @@
 ---
 description:
   Read-only code reviewer with fresh context. Launch it with the newest model from a different model family than your
-  own (skeptic mode: your own model), and pass only the scope, acceptance criteria, or findings to check — not your own
-  reasoning.
+  own (in skeptic mode, your own model), and pass only the scope, acceptance criteria, or findings to check — not your
+  own reasoning.
 mode: subagent
 permissions:
   - action: edit
