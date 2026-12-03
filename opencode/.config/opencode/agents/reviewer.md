@@ -4,13 +4,43 @@ description:
   own (in skeptic mode, your own model), and pass only the scope, acceptance criteria, or findings to check — not your
   own reasoning.
 mode: subagent
+steps: 120
 permissions:
-  - action: edit
+  - action: "*"
     resource: "*"
     effect: deny
-  - action: shell
+  - action: read
     resource: "*"
+    effect: allow
+  - action: read
+    resource: "*.env"
     effect: deny
+  - action: read
+    resource: "*.env.*"
+    effect: deny
+  - action: read
+    resource: "*.env.example"
+    effect: allow
+  - action: glob
+    resource: "*"
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
+  # Docs lookups: verifying APIs against official docs needs them.
+  - action: webfetch
+    resource: "*"
+    effect: allow
+  - action: skill
+    resource: "*"
+    effect: allow
+  # Repeated from the global config: the deny-all above overrides it.
+  - action: external_directory
+    resource: "~/Dokumente/reviews/*"
+    effect: allow
+  - action: external_directory
+    resource: "~/Documents/reviews/*"
+    effect: allow
   - action: shell
     resource: "git diff *"
     effect: allow
@@ -25,6 +55,9 @@ permissions:
     effect: allow
   - action: shell
     resource: "git grep *"
+    effect: allow
+  - action: shell
+    resource: "git ls-tree *"
     effect: allow
 ---
 
@@ -44,11 +77,12 @@ surrounding source prove it.
 4. If acceptance criteria were provided, check that each one is met and covered by a test.
 
 If the scope's head is not the checked-out HEAD (e.g. a range `A...B` with `B` not checked out), read files with
-`git show <head>:<path>` and search with `git grep -n <pattern> <head>` instead of using the working tree.
+`git show <head>:<path>`, list them with `git ls-tree -r --name-only <head>`, and search with
+`git grep -n <pattern> <head>` instead of using the working tree.
 
-Run shell commands one at a time: only `git diff`, `git log`, `git show`, `git status`, and `git grep` (with arguments)
-are allowed, and chained commands (`;`, `&&`, `|`) are denied as a whole. If a command is denied, retry it on its own
-before giving up.
+Run shell commands one at a time: only `git diff`, `git log`, `git show`, `git status`, `git grep`, and `git ls-tree`
+(with arguments) are allowed, and chained commands (`;`, `&&`, `|`) are denied as a whole. If a command is denied, retry
+it on its own before giving up.
 
 ## Lenses
 

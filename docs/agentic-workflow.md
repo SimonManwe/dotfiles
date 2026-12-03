@@ -238,7 +238,11 @@ Limits to keep in mind:
 Things I am watching before turning them into rules (detect before prevent):
 
 - **Show only the fix's diff:** stage everything in lazygit before `/fix-review`, so `git diff` shows only the fix. Not
-  adopted yet; first check that the reviewer's `git diff *` permission also allows a plain `git diff`.
+  adopted yet. The permission side is settled: per the V2 permission docs, a pattern ending in ` *` also matches the
+  command without arguments, so the reviewer's `git diff *` allows a plain `git diff`.
+- **Lean reviewer:** `reviewer.md` denies every tool except reading, docs lookups (`webfetch`, `skill`), and read-only
+  git, and stops after 120 steps. Docs lookups stay allowed because a review used them for its best finding. Watch
+  whether a review hits the step limit.
 - **Heavy tests from `/fix-review`:** once wrote a 40-line test that re-runs the test binary to prove a removed
   `eprintln!` stays removed. Rule candidate if it recurs: "write a test only if it is worth keeping; for removals the
   diff is the evidence."
