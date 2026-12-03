@@ -1,5 +1,5 @@
 ---
-description: Thorough review with one focused reviewer per lens (correctness, security, performance, design, frontend)
+description: Thorough review with one focused reviewer per lens (correctness, security, persistence & performance, design, impact, frontend)
 agent: build
 ---
 
@@ -19,8 +19,8 @@ Default base: !`base=; for r in origin/HEAD origin/main origin/master origin/dev
 
 ## 1. Choose the lenses
 
-- Always run `C` (correctness & tests), `S` (security & compliance), `P` (performance & scaling), and `D` (design &
-  conventions).
+- Always run `C` (correctness & tests), `S` (security & compliance), `P` (persistence & performance), `D` (design &
+  conventions), and `I` (impact outside the diff).
 - Run `F` (frontend & accessibility) only if frontend files changed. Otherwise state `F skipped: no frontend changes`.
 - Frontend files among the uncommitted changes:
   !`{ git diff HEAD --name-only; git ls-files --others --exclude-standard; } | grep -E '\.(tsx?|jsx?|css|scss|twig)$|(^|/)(app|components)/' || echo none`
@@ -31,7 +31,7 @@ Default base: !`base=; for r in origin/HEAD origin/main origin/master origin/dev
 1. List the available chat models with the OpenCode models tool.
 2. Take the families OpenAI GPT, Anthropic Claude, Google Gemini in that order, without your own family.
 3. From each, pick the newest active general-purpose model (no mini/fast/lite variants).
-4. Assign the lenses in the order C, S, P, D, F round-robin to those models. With one family left, use it for all
+4. Assign the lenses in the order C, S, P, D, I, F round-robin to those models. With one family left, use it for all
    lenses. With none, stop and ask me.
 
 ## 3. Launch the reviewers

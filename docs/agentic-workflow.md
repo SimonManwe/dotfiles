@@ -77,7 +77,7 @@ it and defeats the fresh-eyes review.
 | Command | Reviewers | Use for | Cost |
 | --- | --- | --- | --- |
 | `/review` | 1 generalist, IDs `R1…` | Every slice | 1 reviewer run |
-| `/review-deep` | 1 per lens: `C` correctness, `S` security, `P` performance, `D` design, `F` frontend (only if frontend files changed) | Risky changes (auth, money, PII, data model, hot paths), before an MR | ~5× `/review` |
+| `/review-deep` | 1 per lens: `C` correctness, `S` security, `P` persistence & performance, `D` design, `I` impact outside the diff, `F` frontend (only if frontend files changed) | Risky changes (auth, money, PII, data model, hot paths), before an MR | ~6× `/review` |
 | `/fix-review` | Resumes or relaunches the reviewer per ID prefix | Findings I picked | 1 fix round + 1 verification |
 
 `/review-deep` assigns the lenses round-robin to the newest models of the families I am not coding with, so their blind
