@@ -22,7 +22,7 @@ agent: it is not loaded into agent context. Agent behavior lives in
 | Skills | `~/.config/opencode/skills/` | On demand | Workflows for specific situations (`adr`) |
 | Agents | `~/.config/opencode/agents/` | When selected/launched | Roles with their own prompt + permissions |
 | Commands | `~/.config/opencode/commands/` | When I type `/name` | Repeatable entry points into the workflow |
-| Scripts | `~/.config/opencode/scripts/` | Called by commands | Shared shell helpers (review report paths, default base, review facts) |
+| Scripts | `~/.config/opencode/scripts/` | Called by commands | Shared shell helpers (review report paths, default base) |
 | Permissions | `opencode.jsonc` | Always enforced | Hard guardrails (no commit/push, ask before destructive git) |
 | This document | `docs/agentic-workflow.md` | Never (for me) | The process |
 
@@ -127,14 +127,9 @@ Triage:
   same model and lens and adds it to the Reviewers table.
 - Both possible `<Documents>` paths are allowed as `external_directory` in `opencode.jsonc`. On a machine with another
   documents directory, add it there, or every report write asks for permission.
-- **Facts (Spryker, experimental):** where the project has `vendor/bin/review-facts` (my colleague's
-  `segmueller/spryker-review-diagrams`), the review starts by writing its static-analysis facts to `<run>/facts`; the
-  report's `Facts:` line names the file, or why it was skipped or failed. `/review` passes the file to the reviewer;
-  `/review-deep` passes each lens only its sections (I: breaking changes, data and deploy, plugins added to stacks; P:
-  performance; C: error handling and tests; S: security; D: architecture and conventions). Reviewers treat facts as
-  leads, never as findings, and list every high or medium fact they got as confirmed (finding ID) or ruled out (reason),
-  so a dropped fact is visible. Limits: untracked files are not analysed (stage them in lazygit to include them), and
-  the tool only exists on branches whose `composer.lock` contains the package.
+- **No static-analysis facts:** a trial with my colleague's `review-facts` tool was dropped; see
+  [`agentic-workflow-01`](agentic-workflow-decisions.md). Instead, reviewers follow code added to an existing flow
+  down to its I/O and list it under **Added work**.
 
 ## 4. Framing a task
 

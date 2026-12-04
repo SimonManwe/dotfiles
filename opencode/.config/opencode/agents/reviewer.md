@@ -85,17 +85,6 @@ If the scope's head is not the checked-out HEAD (e.g. a range `A...B` with `B` n
 `git show <head>:<path>`, list them with `git ls-tree -r --name-only <head>`, and search with
 `git grep -n <pattern> <head>` instead of using the working tree.
 
-Facts from static analysis (a `facts.md` path, or a `Facts from static analysis:` section in the prompt):
-
-- They are leads to confirm or rule out in the code, never findings on their own. A finding that confirms a fact names
-  its check ID (e.g. `plugins.stack-contract-mismatch`) as `source`.
-- Counts are static: check how often the caller runs and whether Spryker core wraps it in a loop.
-- No fact is no evidence that a problem doesn't exist.
-- Skip `info` facts and the change map. "Already before the change" is background only.
-- Under **Facts**, before what you could not verify, list every `high` or `medium` fact you were given, one line each:
-  `<check ID>` → `<finding ID>`, or `ruled out:` the reason with `file:line`. Rule out a fact only when the code shows
-  it is wrong; a true fact with small impact is a finding with a lower severity.
-
 Run shell commands one at a time: only `git diff`, `git log`, `git show`, `git status`, `git grep`, and `git ls-tree`
 (with arguments) are allowed, and chained commands (`;`, `&&`, `|`) are denied as a whole. If a command is denied, retry
 it on its own before giving up.
@@ -143,9 +132,11 @@ hand-off.
   - Contracts: callers and consumers of every changed or removed public method, interface, transfer or DTO property,
     database column, route, API attribute, config key, or event. Say how you searched and what breaks now or on the
     next run.
-  - Plugins added to a stack: they implement the stack's interface and belong to the stack's application (e.g. no
-    Client plugin in a Zed stack). What one run of the stack adds (queries, storage, search, and remote calls) and how
-    often the stack runs: per request, per item, or inside framework loops that call it (e.g. Spryker core).
+  - Code added to an existing flow (a plugin registered in a stack, an event listener, middleware, a hook): it
+    implements the interface the flow expects and belongs to the flow's layer or runtime (e.g. no Spryker Client plugin
+    in a Zed stack, no Node.js-only API in edge-runtime code). Follow what one run calls down to the I/O, also through
+    unchanged and vendor code: queries, storage, cache, and search reads, and remote calls, each once or per item. Then
+    find how often it runs: per request, per item, or inside framework loops that invoke it once per entity.
   - Reach: which routes, commands, cron jobs, queue consumers, or plugin stacks reach the changed code, and how often
     per request.
   - Flow smells: a read path that writes; a second place that decides the same thing (name the existing one); twin
@@ -160,8 +151,8 @@ hand-off.
 
 Each question has one owner: C checks concurrency inside the code, P concurrent writes to stored data and jobs that run
 twice. S checks access to other customers' data through request IDs, P rows chosen by a shared attribute. I owns who
-reaches the change and how often, and plugins added to stacks end to end, including which application they belong to;
-P owns loops and queries in the changed code.
+reaches the change and how often, and code added to existing flows end to end, including its layer or runtime; P owns
+loops and queries in the changed code.
 
 ## Severity
 
@@ -202,6 +193,9 @@ Rules:
   project's level); what a stricter setting would catch stays in scope.
 - A problem that existed before the change: report it only if the change makes it worse or it is a **Blocker**, and tag
   it `pre-existing`. It does not affect the verdict.
+- For code added to an existing flow (lens I, or without a lens), list under **Added work**, before what you could not
+  verify, one line each: what was added, its I/O per run (once or per item), how often it runs → finding ID, or
+  `no finding:` why (e.g. no I/O, admin-only path).
 
 Report at most 3 **Nit** findings. Then list what you could not verify and why. End with a verdict: `ready to commit` or
 `changes needed`.

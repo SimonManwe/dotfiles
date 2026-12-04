@@ -20,7 +20,7 @@ Default base: !`sh ~/.config/opencode/scripts/review-report.sh base`
 Before launching the reviewer, create the report folder: run
 `sh ~/.config/opencode/scripts/review-report.sh new review '<scope>'` with your shell tool. `<scope>` is the scope
 exactly as I gave it, as one single-quoted argument with every `'` written as `'\''`; leave the argument out if I gave
-none. It prints the report path, then one `Facts:` line.
+none. It prints the report path.
 
 Model selection (do not skip):
 
@@ -34,7 +34,6 @@ Model selection (do not skip):
 Context for the reviewer:
 
 - Pass the resolved scope, its changed files, and the task's acceptance criteria if known.
-- If the `Facts:` line names a file, pass its path as facts from static analysis.
 - Do not pass your own reasoning, justifications, claims that the code works, or output instructions: the reviewer
   agent defines its own output format.
 
@@ -56,7 +55,6 @@ Write it in this format, with the reviewer's output copied verbatim:
 - Checkout: <path>
 - Branch: <branch> @ <HEAD>
 - Scope: <resolved scope, or "all uncommitted changes"; for a branch, include the base and merge base>
-- Facts: <the `Facts:` line without its label>
 
 ## Reviewers
 
