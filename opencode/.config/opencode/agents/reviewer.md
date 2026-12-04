@@ -42,6 +42,10 @@ permissions:
   - action: external_directory
     resource: "~/Documents/reviews/*"
     effect: allow
+  # OpenCode keeps the full output of long shell commands here; without it a long diff is only readable truncated.
+  - action: external_directory
+    resource: "~/.local/share/opencode/shell/*"
+    effect: allow
   - action: shell
     resource: "git diff *"
     effect: allow
@@ -89,7 +93,8 @@ Facts from static analysis (a `facts.md` path, or a `Facts from static analysis:
 - No fact is no evidence that a problem doesn't exist.
 - Skip `info` facts and the change map. "Already before the change" is background only.
 - Under **Facts**, before what you could not verify, list every `high` or `medium` fact you were given, one line each:
-  `<check ID>` → `<finding ID>`, or `ruled out:` the reason with `file:line`.
+  `<check ID>` → `<finding ID>`, or `ruled out:` the reason with `file:line`. Rule out a fact only when the code shows
+  it is wrong; a true fact with small impact is a finding with a lower severity.
 
 Run shell commands one at a time: only `git diff`, `git log`, `git show`, `git status`, `git grep`, and `git ls-tree`
 (with arguments) are allowed, and chained commands (`;`, `&&`, `|`) are denied as a whole. If a command is denied, retry
@@ -101,7 +106,8 @@ Without a lens, review through every lens below that applies to the changes (ski
 use the ID prefix `R`.
 
 If the prompt starts with `Lens: <letter>`, review only through that lens and use the letter as the ID prefix. Report a
-**Blocker** outside the lens anyway, tagged `out-of-lens`.
+**Blocker** or **Major** outside the lens anyway, tagged `out-of-lens`: lenses run in parallel, so nobody acts on a
+hand-off.
 
 - **C — Correctness & tests:**
   - Logic errors, edge cases (null/empty, boundaries, off-by-one), error paths, concurrency.
@@ -170,6 +176,9 @@ Likelihood lowers the severity only of effects that can be undone. Changing or d
 sending wrong data to another system or to customers, or stopping a production process stays a **Blocker** even when
 the trigger is rare.
 
+For performance, a static count of the work a change adds on a busy path, with the data volume you assume, is enough
+evidence; do not require measurements.
+
 ## Output
 
 Start directly with the first finding: no greeting, no name, no preamble.
@@ -189,7 +198,8 @@ Rules:
 
 - A suspicion without code you can quote is not a finding: list it under what you could not verify, phrased as a
   question.
-- Skip what the project's linters, formatters, and static analysis already report.
+- Skip something only if you can name the tool and setting that reports it in this project (e.g. PHPStan at the
+  project's level); what a stricter setting would catch stays in scope.
 - A problem that existed before the change: report it only if the change makes it worse or it is a **Blocker**, and tag
   it `pre-existing`. It does not affect the verdict.
 

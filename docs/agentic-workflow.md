@@ -103,6 +103,9 @@ Triage:
   `pre-existing` marks a problem the change did not introduce; it does not affect the verdict.
 - **Track outcomes** (fixed / disputed / rejected, per reviewer model) in `/retro` to see whether cross-family review
   pays off.
+- **A review is a second opinion, never a gate.** Two deep reviews of the same commit with the same models once found
+  two confirmed Majors and once said "ready to commit". The skeptic only guards against wrong findings, not against
+  missed ones. Judge a review's tooling by several runs, never by one.
 
 ### Review reports
 
@@ -260,8 +263,10 @@ Things I am watching before turning them into rules (detect before prevent):
   diff is the evidence."
 - **Bloat check:** the reviewer checklist item caught all 4 planted cases (and stayed quiet on the debatable test
   above). Lens `D` and the proportionality note in verification mode are still unproven.
-- **Out-of-lens severity:** Gemini once raised out-of-lens findings to Blocker, the only severity allowed across lenses.
-  The merged severity now comes from the lens that owns the finding; check this on the next real `/review-deep`.
+- **Out-of-lens severity:** Gemini once raised out-of-lens findings to Blocker, then the only severity allowed across
+  lenses. The merged severity now comes from the lens that owns the finding, and Majors may cross lenses too: a lens
+  once handed a Major to another lens instead of reporting it, and since lenses run in parallel, it got lost. Check on
+  the next real `/review-deep` that this doesn't flood the merge with duplicates.
 - **Coordinator drift:** the main agent checked cited lines before merging `/review-deep` results. Harmless so far, but
   it must not filter or reword findings.
 
