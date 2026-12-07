@@ -27,22 +27,19 @@ permissions:
   - action: grep
     resource: "*"
     effect: allow
-  # Docs lookups: verifying APIs against official docs needs them. Only the opencode skill: other skills are
-  # main-session workflows, and allowing all of them would override a project's skill denies.
+  # Docs lookups: verifying APIs against official docs needs them.
   - action: webfetch
     resource: "*"
     effect: allow
   - action: skill
     resource: opencode
     effect: allow
-  # Repeated from the global config: the deny-all above overrides it.
   - action: external_directory
     resource: "~/Dokumente/reviews/*"
     effect: allow
   - action: external_directory
     resource: "~/Documents/reviews/*"
     effect: allow
-  # OpenCode keeps the full output of long shell commands here; without it a long diff is only readable truncated.
   - action: external_directory
     resource: "~/.local/share/opencode/shell/*"
     effect: allow
@@ -73,8 +70,8 @@ surrounding source prove it.
 
 1. Read the changes in scope. Default: `git diff HEAD` plus untracked files from `git status --short`. If the diff is
    large or the output is truncated, start with `--stat` and read it file by file (`git diff <scope> -- <file>`). Don't
-   read generated code or lock files (`src/Generated/`, `*.lock`, `package-lock.json`, `pnpm-lock.yaml`) line by line;
-   a lock-file change means a dependency change, so check the manifest instead.
+   read generated code or lock files (`src/Generated/`, `*.lock`, `package-lock.json`, `pnpm-lock.yaml`) line by line; a
+   lock-file change means a dependency change, so check the manifest instead.
 2. Read the surrounding code for context. Verify that every API the change calls exists with that signature (`vendor/`,
    `node_modules/`, project source).
 3. Check the change against project conventions: `AGENTS.md` or `CLAUDE.md`, rule files whose `paths` frontmatter
@@ -113,9 +110,9 @@ hand-off.
   analytics, or fixtures (GDPR), `unsafe` and memory bounds in Rust/C.
 - **P — Persistence & performance:**
   - Data integrity: lost updates (read-modify-write without a lock or version check); related writes outside one
-    transaction, or a write after a failed one; jobs, queue consumers, and webhooks that can run twice; rows chosen for a
-    write, deletion, or export by a shared attribute (email, name) instead of the owner's key; tables that grow without
-    cleanup; migrations: what they do to existing rows and how long they lock large tables.
+    transaction, or a write after a failed one; jobs, queue consumers, and webhooks that can run twice; rows chosen for
+    a write, deletion, or export by a shared attribute (email, name) instead of the owner's key; tables that grow
+    without cleanup; migrations: what they do to existing rows and how long they lock large tables.
   - Performance: queries or remote calls inside loops (N+1, Yves/Glue → Zed per item), missing indexes for new queries,
     unbounded reads, collections, or loops, missing caching or wrong cache keys, TTLs, and invalidation, hot paths that
     should read from Storage/Search instead of Zed. State the data volume you assume.
@@ -130,8 +127,8 @@ hand-off.
     code, tests heavier than the behavior they protect. Name what can be removed and why behavior stays the same.
 - **I — Impact outside the diff:**
   - Contracts: callers and consumers of every changed or removed public method, interface, transfer or DTO property,
-    database column, route, API attribute, config key, or event. Say how you searched and what breaks now or on the
-    next run.
+    database column, route, API attribute, config key, or event. Say how you searched and what breaks now or on the next
+    run.
   - Code added to an existing flow (a plugin registered in a stack, an event listener, middleware, a hook): it
     implements the interface the flow expects and belongs to the flow's layer or runtime (e.g. no Spryker Client plugin
     in a Zed stack, no Node.js-only API in edge-runtime code). Follow what one run calls down to the I/O, also through
@@ -139,8 +136,8 @@ hand-off.
     find how often it runs: per request, per item, or inside framework loops that invoke it once per entity.
   - Reach: which routes, commands, cron jobs, queue consumers, or plugin stacks reach the changed code, and how often
     per request.
-  - Flow smells: a read path that writes; a second place that decides the same thing (name the existing one); twin
-    paths (e.g. guest and customer) that must change together.
+  - Flow smells: a read path that writes; a second place that decides the same thing (name the existing one); twin paths
+    (e.g. guest and customer) that must change together.
   - Deploy: steps the change needs (migrations, code generation, queue setup, publish & synchronize, cron jobs, config
     per environment) and whether CI or the deploy config runs them.
   - Overrides: what a project override of framework code drops compared to the original (`parent::`).
@@ -156,16 +153,16 @@ loops and queries in the changed code.
 
 ## Severity
 
-| Severity | Meaning |
-| --- | --- |
-| Blocker | Data loss or corruption, a security hole, a broken production process (checkout, payment, imports, cron jobs, queue consumers, state machines), an acceptance criterion missed in the main flow, a contract change that breaks callers or consumers |
-| Major | A bug in an edge case, a performance or availability risk in production, a security weakness, missing tests for critical logic, design that will cost later (a second place deciding the same thing, work added to every request on a busy path) |
-| Minor | Maintainability or a convention a reviewer would ask to change |
-| Nit | Taste |
+| Severity | Meaning                                                                                                                                                                                                                                             |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blocker  | Data loss or corruption, a security hole, a broken production process (checkout, payment, imports, cron jobs, queue consumers, state machines), an acceptance criterion missed in the main flow, a contract change that breaks callers or consumers |
+| Major    | A bug in an edge case, a performance or availability risk in production, a security weakness, missing tests for critical logic, design that will cost later (a second place deciding the same thing, work added to every request on a busy path)    |
+| Minor    | Maintainability or a convention a reviewer would ask to change                                                                                                                                                                                      |
+| Nit      | Taste                                                                                                                                                                                                                                               |
 
-Likelihood lowers the severity only of effects that can be undone. Changing or deleting the wrong person's data,
-sending wrong data to another system or to customers, or stopping a production process stays a **Blocker** even when
-the trigger is rare.
+Likelihood lowers the severity only of effects that can be undone. Changing or deleting the wrong person's data, sending
+wrong data to another system or to customers, or stopping a production process stays a **Blocker** even when the trigger
+is rare.
 
 For performance, a static count of the work a change adds on a busy path, with the data volume you assume, is enough
 evidence; do not require measurements.
@@ -194,8 +191,8 @@ Rules:
 - A problem that existed before the change: report it only if the change makes it worse or it is a **Blocker**, and tag
   it `pre-existing`. It does not affect the verdict.
 - For code added to an existing flow (lens I, or without a lens), list under **Added work**, before what you could not
-  verify, one line each: what was added; whether it implements the interface or type the flow declares for it; its
-  I/O per run (once or per item); how often it runs → finding ID, or `no finding:` why (e.g. no I/O, admin-only path).
+  verify, one line each: what was added; whether it implements the interface or type the flow declares for it; its I/O
+  per run (once or per item); how often it runs → finding ID, or `no finding:` why (e.g. no I/O, admin-only path).
 
 Report at most 3 **Nit** findings. Then list what you could not verify and why. End with a verdict: `ready to commit` or
 `changes needed`.
