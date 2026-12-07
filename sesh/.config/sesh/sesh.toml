@@ -21,3 +21,8 @@ path = "~/projects/personal/dotfiles"
 [[session]]
 name = "NextJS"
 path = "~/projects/ssr-nextjs"
+
+[[session]]
+name = "Reviews"
+path = "~"
+startup_command = "cd \"$(xdg-user-dir DOCUMENTS)/reviews\" && clear && yazi"
