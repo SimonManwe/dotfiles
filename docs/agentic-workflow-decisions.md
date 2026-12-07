@@ -23,7 +23,13 @@
   - Script, commands, and reviewer get simpler.
   - The per-item cost of added plugins, which the run without facts missed (0 of 1, against 2 of 2 with facts), is
     covered by a reviewer rule instead: follow code added to an existing flow down to its I/O and list it under
-    "Added work". Result on OS-10361 and COL-3437: pending (3 `/review` runs each; passes if each expected finding is
-    reported in at least 2 of 3).
+    "Added work". Checked with `/review` (without facts) from 2026-12-04 to 2026-12-07:
+    - Per-item cost reported as a finding in 6 of 6 runs on OS-10361 (storage reads in the plugin's own loop) and 2 of
+      2 on COL-3437 (a query per cart item, from a loop inside Spryker core that neither the plugin nor the prompt
+      shows).
+    - The interface mismatch, reported in only 1 of 3 runs at first, needed two more rule changes: each "Added work"
+      line states whether the added code implements the interface its flow declares, and reviewers skip only
+      formatting and style issues (one run had dismissed the mismatch as "caught by PHPStan level 6", which doesn't
+      report it). With both, it was reported in 2 of 3 runs, noticed in 3 of 3.
   - If real reviews still miss such costs, revisit the facts with a new test whose rule is fixed in advance.
   - Suggest option 3 to the team.

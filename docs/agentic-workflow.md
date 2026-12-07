@@ -264,6 +264,13 @@ Things I am watching before turning them into rules (detect before prevent):
   the next real `/review-deep` that this doesn't flood the merge with duplicates.
 - **Coordinator drift:** the main agent checked cited lines before merging `/review-deep` results. Harmless so far, but
   it must not filter or reword findings.
+- **Added work list:** for code added to an existing flow (plugin, listener, middleware, hook), the reviewer writes one
+  line each: interface fit, I/O per run, how often it runs. Writing it down is what made the analysis reliable: per-item
+  costs were found in 8 of 8 test runs, including a loop inside Spryker core. Watch report length and step counts on
+  large branches (a 60-file branch used 70–84 of 120 steps).
+- **Skipping only style:** reviewers report everything except formatting and style, because they can't run the tools
+  and twice dismissed a real problem as "caught by static analysis". Watch whether findings that CI already reports
+  creep back in as noise.
 
 ## Setup
 

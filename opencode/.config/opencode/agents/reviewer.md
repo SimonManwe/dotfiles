@@ -189,13 +189,13 @@ Rules:
 
 - A suspicion without code you can quote is not a finding: list it under what you could not verify, phrased as a
   question.
-- Skip something only if you can name the tool and setting that reports it in this project (e.g. PHPStan at the
-  project's level); what a stricter setting would catch stays in scope.
+- Skip formatting and style issues that the project's formatter or linter fixes. Report everything else, even if a tool
+  might also catch it: you can't run the tools here, so "a tool reports this" is a guess.
 - A problem that existed before the change: report it only if the change makes it worse or it is a **Blocker**, and tag
   it `pre-existing`. It does not affect the verdict.
 - For code added to an existing flow (lens I, or without a lens), list under **Added work**, before what you could not
-  verify, one line each: what was added, its I/O per run (once or per item), how often it runs → finding ID, or
-  `no finding:` why (e.g. no I/O, admin-only path).
+  verify, one line each: what was added; whether it implements the interface or type the flow declares for it; its
+  I/O per run (once or per item); how often it runs → finding ID, or `no finding:` why (e.g. no I/O, admin-only path).
 
 Report at most 3 **Nit** findings. Then list what you could not verify and why. End with a verdict: `ready to commit` or
 `changes needed`.
