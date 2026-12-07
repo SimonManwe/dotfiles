@@ -15,7 +15,12 @@ Resolve the scope first:
 - A path: its uncommitted changes against HEAD, including its untracked files. Changed files:
   `git diff HEAD --stat -- <path>` plus its untracked files.
 
-Default base: !`base=; for r in origin/HEAD origin/main origin/master origin/develop; do git rev-parse --verify --quiet "$r" >/dev/null && { base=$(git rev-parse --abbrev-ref "$r"); break; }; done; echo "${base:-none}"`
+Default base: !`sh ~/.config/opencode/scripts/review-report.sh base`
+
+Before launching the reviewer, create the report folder: run
+`sh ~/.config/opencode/scripts/review-report.sh new review '<scope>'` with your shell tool. `<scope>` is the scope
+exactly as I gave it, as one single-quoted argument with every `'` written as `'\''`; leave the argument out if I gave
+none. It prints the report path.
 
 Model selection (do not skip):
 
@@ -29,13 +34,14 @@ Model selection (do not skip):
 Context for the reviewer:
 
 - Pass the resolved scope, its changed files, and the task's acceptance criteria if known.
-- Do not pass your own reasoning, justifications, or claims that the code works.
+- Do not pass your own reasoning, justifications, claims that the code works, or output instructions: the reviewer
+  agent defines its own output format.
 
 Relay the findings unchanged. Don't fix anything until I decide.
 
 Then save the review report so `/fix-review` can use it, even from a new session:
 
-- Report path: !`sh ~/.config/opencode/scripts/review-report.sh new`
+- Report path: the path printed before the review.
 - Checkout: !`git rev-parse --show-toplevel`
 - Branch: !`git rev-parse --abbrev-ref HEAD`
 - HEAD: !`git rev-parse --short HEAD`

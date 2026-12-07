@@ -22,7 +22,7 @@ agent: it is not loaded into agent context. Agent behavior lives in
 | Skills | `~/.config/opencode/skills/` | On demand | Workflows for specific situations (`adr`) |
 | Agents | `~/.config/opencode/agents/` | When selected/launched | Roles with their own prompt + permissions |
 | Commands | `~/.config/opencode/commands/` | When I type `/name` | Repeatable entry points into the workflow |
-| Scripts | `~/.config/opencode/scripts/` | Called by commands | Shared shell helpers (review report paths) |
+| Scripts | `~/.config/opencode/scripts/` | Called by commands | Shared shell helpers (review report paths, default base) |
 | Permissions | `opencode.jsonc` | Always enforced | Hard guardrails (no commit/push, ask before destructive git) |
 | This document | `docs/agentic-workflow.md` | Never (for me) | The process |
 
@@ -77,7 +77,7 @@ it and defeats the fresh-eyes review.
 | Command | Reviewers | Use for | Cost |
 | --- | --- | --- | --- |
 | `/review` | 1 generalist, IDs `R1…` | Every slice | 1 reviewer run |
-| `/review-deep` | 1 per lens: `C` correctness, `S` security, `P` performance, `D` design, `F` frontend (only if frontend files changed) | Risky changes (auth, money, PII, data model, hot paths), before an MR | ~5× `/review` |
+| `/review-deep` | 1 per lens: `C` correctness, `S` security, `P` persistence & performance, `D` design, `I` impact outside the diff, `F` frontend (only if frontend files changed); then a skeptic for Blockers and Majors | Risky changes (auth, money, PII, data model, hot paths), before an MR | ~6× `/review`, +1 run with a Blocker or Major |
 | `/fix-review` | Resumes or relaunches the reviewer per ID prefix | Findings I picked | 1 fix round + 1 verification |
 
 `/review-deep` assigns the lenses round-robin to the newest models of the families I am not coding with, so their blind
@@ -88,25 +88,48 @@ Triage:
 
 - **Disputed findings:** `/fix-review` must show evidence (a test it could not make fail, `file:line`); the reviewer
   answers `Withdrawn` or `Upheld`. I make the final call.
-- **Severity is noisy:** the same duplicated helper was Major in one run and Minor in another. Judge by the scenario,
-  not the label.
+- **Skeptic (`/review-deep` only):** my own coding model, in a fresh session, tries to refute every Blocker and Major
+  before I read them. It differs from the lens models, so it does not repeat their misreadings; but it shares the blind
+  spots of the code's author. `Refuted` needs quoted counter-evidence, "I don't see it" is only `Uncertain`, and refuted
+  findings stay in the table and can still be fixed by ID. Check the counter-evidence before dropping a finding. New
+  findings from it take the prefix of the finding it was checking, so `/fix-review` verifies them with that lens. Its
+  questions can rest on wrong premises too (it once claimed CI had no PHPStan job, missing the `include:` list).
+- **Severity follows a rubric** in `reviewer.md`: effects that cannot be undone (wrong person's data, wrong data sent
+  out, a stopped production process) stay Blocker even when rare. Before the rubric, the same duplicated helper was
+  Major in one run and Minor in another. Still judge by the scenario, not the label.
+- **Evidence:** Blocker and Major findings quote the code; every finding names its source (rule, ADR, doc, criterion,
+  or `judgement`). Suspicions without quotable code show up as questions under "could not verify".
 - **Tags:** findings marked `speculative` or `out-of-lens` get lower priority unless the scenario convinces me.
+  `pre-existing` marks a problem the change did not introduce; it does not affect the verdict.
 - **Track outcomes** (fixed / disputed / rejected, per reviewer model) in `/retro` to see whether cross-family review
   pays off.
+- **A review is a second opinion, never a gate.** Two deep reviews of the same commit with the same models once found
+  two confirmed Majors and once said "ready to commit". The skeptic only guards against wrong findings, not against
+  missed ones. Judge a review's tooling by several runs, never by one.
 
 ### Review reports
 
-- `/review` and `/review-deep` write `/tmp/opencode/reviews/<checkout>-<hash>-<timestamp>.md`. The key is the directory
-  name plus a hash of the full checkout path, so worktrees (workmux, OpenCode) never share reports.
-- `/fix-review` reads the newest report for the current checkout, so it works in a new session or after compaction. It
+- `/review` and `/review-deep` write
+  `<Documents>/reviews/<repository>/<ticket or branch>/<YYYY-MM-DD_HHMMSS>-<review|deep>/report.md`, where `<Documents>`
+  is `xdg-user-dir DOCUMENTS` (`~/Dokumente` on the work machine, fallback `~/Documents`). Reports survive reboots, so
+  earlier rounds stay available. They quote company code: keep `<Documents>` out of any cloud sync.
+- `<repository>` is the main checkout's directory name, so worktrees (workmux, OpenCode) share it and are separated by
+  branch. `<ticket or branch>` is the first ticket key in the reviewed branch name (`OS-10505`), otherwise the branch
+  name. For a range (`A...B`) the reviewed branch is `B`, so a colleague's branch is filed under its ticket even when I
+  am on another branch. A commit range is filed under the commit (`450c9d1d94^2` → `450c9d1d94-2`).
+- `/fix-review` reads the newest report for the checked-out branch, so it works in a new session or after compaction.
+  Each run folder records its reviewed branch, so two branches of the same ticket don't pick up each other's reports. It
   stops if the branch or HEAD changed since the review.
 - Finding IDs never change and are never reused: `R` for `/review`, the lens letter for `/review-deep`. Duplicates
   across lenses are joined (`C1 = S2`) and resolved together.
 - Every fix round and verification is appended to the report, with the reviewer session ID.
 - A session can only resume reviewers it started itself. In a new session, `/fix-review` starts a new reviewer with the
   same model and lens and adds it to the Reviewers table.
-- `/tmp` is cleared on reboot. That is fine: a review is cheap to repeat. Anything worth keeping goes into an ADR or
-  `/retro`.
+- Both possible `<Documents>` paths are allowed as `external_directory` in `opencode.jsonc`. On a machine with another
+  documents directory, add it there, or every report write asks for permission.
+- **No static-analysis facts:** a trial with my colleague's `review-facts` tool was dropped; see
+  [`agentic-workflow-01`](agentic-workflow-decisions.md). Instead, reviewers follow code added to an existing flow
+  down to its I/O and list it under **Added work**.
 
 ## 4. Framing a task
 
@@ -224,16 +247,30 @@ Limits to keep in mind:
 Things I am watching before turning them into rules (detect before prevent):
 
 - **Show only the fix's diff:** stage everything in lazygit before `/fix-review`, so `git diff` shows only the fix. Not
-  adopted yet; first check that the reviewer's `git diff *` permission also allows a plain `git diff`.
+  adopted yet. The permission side is settled: per the V2 permission docs, a pattern ending in ` *` also matches the
+  command without arguments, so the reviewer's `git diff *` allows a plain `git diff`.
+- **Lean reviewer:** `reviewer.md` denies every tool except reading, docs lookups (`webfetch`, the `opencode` skill),
+  and read-only git, and stops after 120 steps. Docs lookups stay allowed because a review used them for its best
+  finding. Other skills stay denied: with all skills allowed, reviewers loaded Spryker's `code-review` workflow skill,
+  and the agent rule overrode the project's own skill denies. Watch whether a review hits the step limit.
 - **Heavy tests from `/fix-review`:** once wrote a 40-line test that re-runs the test binary to prove a removed
   `eprintln!` stays removed. Rule candidate if it recurs: "write a test only if it is worth keeping; for removals the
   diff is the evidence."
 - **Bloat check:** the reviewer checklist item caught all 4 planted cases (and stayed quiet on the debatable test
   above). Lens `D` and the proportionality note in verification mode are still unproven.
-- **Out-of-lens severity:** Gemini once raised out-of-lens findings to Blocker, the only severity allowed across lenses.
-  The merged severity now comes from the lens that owns the finding; check this on the next real `/review-deep`.
+- **Out-of-lens severity:** Gemini once raised out-of-lens findings to Blocker, then the only severity allowed across
+  lenses. The merged severity now comes from the lens that owns the finding, and Majors may cross lenses too: a lens
+  once handed a Major to another lens instead of reporting it, and since lenses run in parallel, it got lost. Check on
+  the next real `/review-deep` that this doesn't flood the merge with duplicates.
 - **Coordinator drift:** the main agent checked cited lines before merging `/review-deep` results. Harmless so far, but
   it must not filter or reword findings.
+- **Added work list:** for code added to an existing flow (plugin, listener, middleware, hook), the reviewer writes one
+  line each: interface fit, I/O per run, how often it runs. Writing it down is what made the analysis reliable: per-item
+  costs were found in 8 of 8 test runs, including a loop inside Spryker core. Watch report length and step counts on
+  large branches (a 60-file branch used 70–84 of 120 steps).
+- **Skipping only style:** reviewers report everything except formatting and style, because they can't run the tools
+  and twice dismissed a real problem as "caught by static analysis". Watch whether findings that CI already reports
+  creep back in as noise.
 
 ## Setup
 
@@ -258,3 +295,7 @@ opencode api get '/api/agent?location[directory]=<project>' \
 Neovim formats Markdown on save with `prettier --prose-wrap=always --print-width=120`, which joins lines within a
 paragraph. In command files, put `$ARGUMENTS` and shell lines (`` !`…` ``) in their own paragraph or bullet so they stay
 separate.
+
+Never put `$ARGUMENTS` inside a `` !`…` `` block. OpenCode inserts the arguments as raw text and runs the block before
+any permission check or policy, and arguments can carry shell syntax: git allows `;`, `$`, `&`, and `()` in branch
+names. Let the agent run such commands with its shell tool instead.

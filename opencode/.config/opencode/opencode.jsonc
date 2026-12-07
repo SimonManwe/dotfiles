@@ -40,5 +40,10 @@
     { "action": "shell", "resource": "rm *", "effect": "ask" },
     { "action": "external_directory", "resource": "*", "effect": "ask" },
     { "action": "external_directory", "resource": "/tmp/opencode/*", "effect": "allow" },
+    // Review reports (scripts/review-report.sh): `xdg-user-dir DOCUMENTS` differs per machine and locale.
+    { "action": "external_directory", "resource": "~/Dokumente/reviews/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/Documents/reviews/*", "effect": "allow" },
+    // /review and /review-deep run scripts/review-report.sh with the shell tool (`scripts` is a stow symlink).
+    { "action": "external_directory", "resource": "~/.config/opencode/scripts/*", "effect": "allow" },
   ],
 }
