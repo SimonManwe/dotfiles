@@ -41,10 +41,11 @@ Global rules for opencode.
   docs) before using them — especially for Spryker.
 - Search for existing helpers and patterns before writing new code; follow the codebase's conventions.
 - Say when you are unsure and how it can be verified, instead of guessing.
-- Bugs: write a failing test that reproduces the bug first, then fix it.
+- Write tests before or with the implementation: unit tests for business logic, integration tests for critical paths.
+  For a bug, first write a failing test that reproduces it, then fix it.
 - Never weaken assertions, skip, or delete tests to make them pass.
-- Never silence errors to get green (`@phpstan-ignore`, baseline additions, `eslint-disable`, `@ts-expect-error`,
-  `as unknown as`, empty catch blocks) without asking first.
+- Handle errors explicitly. Never silence them to get green (`@phpstan-ignore`, baseline additions, `eslint-disable`,
+  `@ts-expect-error`, `as unknown as`, empty catch blocks) without asking first.
 
 ### Decisions
 
@@ -76,13 +77,9 @@ Global rules for opencode.
 
 ## Code & Conventions
 
-- Complete, working code with relevant types/interfaces — no pseudo-code unless asked.
 - Strict typing; never `any` in TypeScript.
-- Handle errors explicitly; no silent failures.
 - Prefer composition in new code; where a framework extends via inheritance (e.g., Spryker project-level overrides and
   kernel base classes), follow the framework.
-- Write tests alongside or before the implementation: unit tests for business logic, integration tests for critical
-  paths.
 
 ### Git
 
