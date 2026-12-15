@@ -211,7 +211,9 @@ Enforced in `opencode.jsonc` (defense in depth on top of the `AGENTS.md` rules):
 | Rule | Effect | Why |
 | --- | --- | --- |
 | `git commit`, `git push` | deny | I commit manually; no exceptions |
-| `git reset/restore/checkout/clean/stash/rebase` | ask | Can destroy uncommitted work or history |
+| `git reset/restore/checkout/switch/clean/stash/rebase`, `git branch -D` | ask | Can destroy uncommitted work or history |
+| `glab`/`gh`: create, merge, or approve MRs/PRs; delete MRs, pipelines/runs, or repositories | deny | Shared state on GitLab/GitHub is mine to change |
+| Other `glab`/`gh` commands | ask (views, diffs, lists, and CI status allowed) | Read-only lookups are safe; everything else may change shared state |
 | `rm` | ask | Irreversible |
 | `sudo` | deny | Agents never need root |
 | Paths outside the project | ask | Keep agents scoped to the current project |
