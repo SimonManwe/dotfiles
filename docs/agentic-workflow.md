@@ -276,6 +276,11 @@ Things I am watching before turning them into rules (detect before prevent):
 - **Skipping only style:** reviewers report everything except formatting and style, because they can't run the tools
   and twice dismissed a real problem as "caught by static analysis". Watch whether findings that CI already reports
   creep back in as noise.
+- **Stack-neutral reviewer:** `reviewer.md` names no Spryker layers any more (except the Client plugin example in lens
+  I); the project's rule files (`.claude/rules/*.md`) carry that knowledge. On OS-10361 (`450c9d1d94^1...450c9d1d94^2`,
+  GPT-6.1 Sol, 2026-12-15), 2 of 2 `/review` runs still reported the per-item storage reads (Major) and the missing
+  plugin interface (Minor), both citing `.claude/rules/performance.md`. Watch whether Spryker-specific findings drop on
+  other branches.
 
 ## Setup
 

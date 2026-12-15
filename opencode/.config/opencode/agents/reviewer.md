@@ -70,8 +70,8 @@ surrounding source prove it.
 
 1. Read the changes in scope. Default: `git diff HEAD` plus untracked files from `git status --short`. If the diff is
    large or the output is truncated, start with `--stat` and read it file by file (`git diff <scope> -- <file>`). Don't
-   read generated code or lock files (`src/Generated/`, `*.lock`, `package-lock.json`, `pnpm-lock.yaml`) line by line; a
-   lock-file change means a dependency change, so check the manifest instead.
+   read generated code or lock files (`*.lock`, `package-lock.json`, `pnpm-lock.yaml`) line by line; a lock-file change
+   means a dependency change, so check the manifest instead.
 2. Read the surrounding code for context. Verify that every API the change calls exists with that signature (`vendor/`,
    `node_modules/`, project source).
 3. Check the change against project conventions: `AGENTS.md` or `CLAUDE.md`, rule files whose `paths` frontmatter
@@ -97,7 +97,7 @@ hand-off.
 
 - **C — Correctness & tests:**
   - Logic errors, edge cases (null/empty, boundaries, off-by-one), error paths, concurrency.
-  - Invented or outdated APIs, especially Spryker facades, clients, and plugins, and framework versions.
+  - Invented or outdated APIs and framework versions.
   - Tests: each acceptance criterion covered by a test that fails without the change, missing edge cases, weakened
     assertions, skipped tests, mocking the unit under test, code that special-cases test inputs.
   - Trace each acceptance criterion from the entry point the user hits (route, controller, form, API resource, page) to
@@ -113,9 +113,10 @@ hand-off.
     transaction, or a write after a failed one; jobs, queue consumers, and webhooks that can run twice; rows chosen for
     a write, deletion, or export by a shared attribute (email, name) instead of the owner's key; tables that grow
     without cleanup; migrations: what they do to existing rows and how long they lock large tables.
-  - Performance: queries or remote calls inside loops (N+1, Yves/Glue → Zed per item), missing indexes for new queries,
-    unbounded reads, collections, or loops, missing caching or wrong cache keys, TTLs, and invalidation, hot paths that
-    should read from Storage/Search instead of Zed. State the data volume you assume.
+  - Performance: queries or remote calls inside loops (N+1, including calls that look local but cross a process or
+    network boundary), missing indexes for new queries, unbounded reads, collections, or loops, missing caching or wrong
+    cache keys, TTLs, and invalidation, hot paths that read from the primary database where the project provides a
+    cache, read model, or search index. State the data volume you assume.
 - **D — Design & conventions:**
   - Layering and module boundaries, `docs/*-decisions.md` compliance, contract or schema changes that need an ADR.
   - Conventions: only those a rule file, the project instructions, or nearby code state.
@@ -138,8 +139,8 @@ hand-off.
     per request.
   - Flow smells: a read path that writes; a second place that decides the same thing (name the existing one); twin paths
     (e.g. guest and customer) that must change together.
-  - Deploy: steps the change needs (migrations, code generation, queue setup, publish & synchronize, cron jobs, config
-    per environment) and whether CI or the deploy config runs them.
+  - Deploy: steps the change needs (migrations, code generation, queue setup, data sync or re-index jobs, cron jobs,
+    config per environment) and whether CI or the deploy config runs them.
   - Overrides: what a project override of framework code drops compared to the original (`parent::`).
   - Outside the repository: list the API changes consumers will see (attributes, resource types, routes, status codes,
     headers); do not search other repositories.
