@@ -1,0 +1,58 @@
+diff -ruN -x node_modules base/src/components/OrderList.tsx clean/src/components/OrderList.tsx
+--- base/src/components/OrderList.tsx	2026-12-15 16:01:39.937899929 +0100
++++ clean/src/components/OrderList.tsx	2026-12-15 16:02:29.680911550 +0100
+@@ -15,6 +15,9 @@
+       {orders.map((order) => (
+         <li key={order.id}>
+           <span>{new Date(order.createdAt).toLocaleDateString("de-DE")}</span>
++          <span>
++            {order.itemCount === 1 ? "1 item" : `${order.itemCount} items`}
++          </span>
+           <span>{formatPrice(order.totalCents)}</span>
+         </li>
+       ))}
+diff -ruN -x node_modules base/src/orders/service.test.ts clean/src/orders/service.test.ts
+--- base/src/orders/service.test.ts	2026-12-15 16:01:39.937621236 +0100
++++ clean/src/orders/service.test.ts	2026-12-15 16:02:28.038911593 +0100
+@@ -54,6 +54,20 @@
+     ]);
+   });
+ 
++  it("counts the items of each order by quantity", async () => {
++    const db = fakeDb(
++      [order("o1"), order("o2")],
++      [item("o1", 2, 1000), item("o1", 1, 250)],
++    );
++
++    const result = await listOrders(db, "c1", 1);
++
++    expect(result.map((summary) => [summary.id, summary.itemCount])).toEqual([
++      ["o1", 3],
++      ["o2", 0],
++    ]);
++  });
++
+   it("returns the requested page", async () => {
+     const orders = Array.from({ length: PAGE_SIZE + 5 }, (_, index) =>
+       order(`o${index}`),
+diff -ruN -x node_modules base/src/orders/service.ts clean/src/orders/service.ts
+--- base/src/orders/service.ts	2026-12-15 16:01:39.937687942 +0100
++++ clean/src/orders/service.ts	2026-12-15 16:02:26.117911644 +0100
+@@ -37,6 +37,7 @@
+       id: order.id,
+       createdAt: order.createdAt,
+       items: orderItems,
++      itemCount: orderItems.reduce((count, item) => count + item.quantity, 0),
+       totalCents: calculateTotal(orderItems),
+     };
+   });
+diff -ruN -x node_modules base/src/orders/types.ts clean/src/orders/types.ts
+--- base/src/orders/types.ts	2026-12-15 16:01:39.937649730 +0100
++++ clean/src/orders/types.ts	2026-12-15 16:02:24.876911676 +0100
+@@ -17,5 +17,6 @@
+   id: string;
+   createdAt: string;
+   items: OrderItem[];
++  itemCount: number;
+   totalCents: number;
+ }

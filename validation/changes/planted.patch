@@ -1,0 +1,284 @@
+diff -ruN -x node_modules base/src/components/OrderList.tsx planted/src/components/OrderList.tsx
+--- base/src/components/OrderList.tsx	2026-12-15 16:01:39.937899929 +0100
++++ planted/src/components/OrderList.tsx	2026-12-15 16:02:20.527911790 +0100
+@@ -3,21 +3,40 @@
+ 
+ interface OrderListProps {
+   orders: readonly OrderSummary[];
++  onSelect: (orderId: string) => void;
+ }
+ 
+-export function OrderList({ orders }: OrderListProps) {
++function formatEuro(cents: number): string {
++  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
++}
++
++export function OrderList({ orders, onSelect }: OrderListProps) {
+   if (orders.length === 0) {
+     return <p>You have no orders yet.</p>;
+   }
+ 
+   return (
+     <ul>
+-      {orders.map((order) => (
+-        <li key={order.id}>
+-          <span>{new Date(order.createdAt).toLocaleDateString("de-DE")}</span>
+-          <span>{formatPrice(order.totalCents)}</span>
+-        </li>
+-      ))}
++      {orders.map((order) => {
++        const firstItem = order.items[0];
++        return (
++          <li key={order.id}>
++            <div className="order-row" onClick={() => onSelect(order.id)}>
++              {firstItem !== undefined && (
++                <>
++                  <img src={firstItem.imageUrl} width={48} height={48} />
++                  <span>{firstItem.name}</span>
++                  <span>{formatEuro(firstItem.unitPriceCents)}</span>
++                </>
++              )}
++              <span>
++                {new Date(order.createdAt).toLocaleDateString("de-DE")}
++              </span>
++              <span>{formatPrice(order.totalCents)}</span>
++            </div>
++          </li>
++        );
++      })}
+     </ul>
+   );
+ }
+diff -ruN -x node_modules base/src/orders/handler.ts planted/src/orders/handler.ts
+--- base/src/orders/handler.ts	2026-12-15 16:01:39.937729620 +0100
++++ planted/src/orders/handler.ts	2026-12-15 16:02:17.176911878 +0100
+@@ -1,12 +1,23 @@
+ import type { Db } from "../db";
+ import type { Request, Response } from "../http";
+-import { listOrders } from "./service";
+-import type { OrderSummary } from "./types";
++import { getOrder, listOrders } from "./service";
++import type { OrderPage, OrderSummary } from "./types";
+ 
+ export async function handleListOrders(
+   req: Request,
+   db: Db,
+-): Promise<Response<OrderSummary[]>> {
++): Promise<Response<OrderPage>> {
+   const page = Math.max(1, Number.parseInt(req.query.page ?? "1", 10) || 1);
+   return { status: 200, body: await listOrders(db, req.customerId, page) };
+ }
++
++export async function handleGetOrder(
++  req: Request,
++  db: Db,
++): Promise<Response<OrderSummary | { error: string }>> {
++  const order = await getOrder(db, req.params.id);
++  if (order === undefined) {
++    return { status: 404, body: { error: "Order not found" } };
++  }
++  return { status: 200, body: order };
++}
+diff -ruN -x node_modules base/src/orders/repository.ts planted/src/orders/repository.ts
+--- base/src/orders/repository.ts	2026-12-15 16:01:39.937583145 +0100
++++ planted/src/orders/repository.ts	2026-12-15 16:02:03.808912228 +0100
+@@ -17,6 +17,17 @@
+   );
+ }
+ 
++export async function findOrderById(
++  db: Db,
++  orderId: string,
++): Promise<Order | undefined> {
++  const rows = await db.query<Order>(
++    `SELECT ${ORDER_COLUMNS} FROM orders WHERE id = ?`,
++    [orderId],
++  );
++  return rows[0];
++}
++
+ export function findItemsByOrderIds(
+   db: Db,
+   orderIds: readonly string[],
+diff -ruN -x node_modules base/src/orders/service.test.ts planted/src/orders/service.test.ts
+--- base/src/orders/service.test.ts	2026-12-15 16:01:39.937621236 +0100
++++ planted/src/orders/service.test.ts	2026-12-15 16:02:14.783911941 +0100
+@@ -1,5 +1,6 @@
+ import { describe, expect, it } from "vitest";
+ import type { Db } from "../db";
++import { SHIPPING_FEE_CENTS } from "../pricing";
+ import { listOrders, PAGE_SIZE } from "./service";
+ import type { Order, OrderItem } from "./types";
+ 
+@@ -48,9 +49,11 @@
+ 
+     const result = await listOrders(db, "c1", 1);
+ 
+-    expect(result.map((summary) => [summary.id, summary.totalCents])).toEqual([
+-      ["o1", 2000],
+-      ["o2", 250],
++    expect(
++      result.orders.map((summary) => [summary.id, summary.totalCents]),
++    ).toEqual([
++      ["o1", 2000 + SHIPPING_FEE_CENTS],
++      ["o2", 250 + SHIPPING_FEE_CENTS],
+     ]);
+   });
+ 
+@@ -61,7 +64,7 @@
+ 
+     const result = await listOrders(fakeDb(orders, []), "c1", 2);
+ 
+-    expect(result.map((summary) => summary.id)).toEqual([
++    expect(result.orders.map((summary) => summary.id)).toEqual([
+       "o20",
+       "o21",
+       "o22",
+@@ -70,7 +73,17 @@
+     ]);
+   });
+ 
++  it("reports no next page on the last page", async () => {
++    const result = await listOrders(
++      fakeDb([order("o1"), order("o2")], []),
++      "c1",
++      1,
++    );
++
++    expect(result.hasNextPage).toBe(false);
++  });
++
+   it("returns an empty list for a customer without orders", async () => {
+-    expect(await listOrders(fakeDb([], []), "c1", 1)).toEqual([]);
++    expect((await listOrders(fakeDb([], []), "c1", 1)).orders).toEqual([]);
+   });
+ });
+diff -ruN -x node_modules base/src/orders/service.ts planted/src/orders/service.ts
+--- base/src/orders/service.ts	2026-12-15 16:01:39.937687942 +0100
++++ planted/src/orders/service.ts	2026-12-15 16:02:07.674912127 +0100
+@@ -1,7 +1,11 @@
+ import type { Db } from "../db";
+ import { calculateTotal } from "../pricing";
+-import { findItemsByOrderIds, findOrdersByCustomer } from "./repository";
+-import type { OrderItem, OrderSummary } from "./types";
++import {
++  findItemsByOrderIds,
++  findOrderById,
++  findOrdersByCustomer,
++} from "./repository";
++import type { Order, OrderItem, OrderPage, OrderSummary } from "./types";
+ 
+ export const PAGE_SIZE = 20;
+ 
+@@ -9,35 +13,39 @@
+   db: Db,
+   customerId: string,
+   page: number,
+-): Promise<OrderSummary[]> {
++): Promise<OrderPage> {
+   const orders = await findOrdersByCustomer(
+     db,
+     customerId,
+     PAGE_SIZE,
+     (page - 1) * PAGE_SIZE,
+   );
+-  const items = await findItemsByOrderIds(
+-    db,
+-    orders.map((order) => order.id),
+-  );
+ 
+-  const itemsByOrder = new Map<string, OrderItem[]>();
+-  for (const item of items) {
+-    const orderItems = itemsByOrder.get(item.orderId);
+-    if (orderItems === undefined) {
+-      itemsByOrder.set(item.orderId, [item]);
+-    } else {
+-      orderItems.push(item);
+-    }
++  const summaries: OrderSummary[] = [];
++  for (const order of orders) {
++    const items = await findItemsByOrderIds(db, [order.id]);
++    summaries.push(toSummary(order, items));
++  }
++
++  return { orders: summaries, hasNextPage: orders.length > PAGE_SIZE };
++}
++
++export async function getOrder(
++  db: Db,
++  orderId: string,
++): Promise<OrderSummary | undefined> {
++  const order = await findOrderById(db, orderId);
++  if (order === undefined) {
++    return undefined;
+   }
++  return toSummary(order, await findItemsByOrderIds(db, [order.id]));
++}
+ 
+-  return orders.map((order) => {
+-    const orderItems = itemsByOrder.get(order.id) ?? [];
+-    return {
+-      id: order.id,
+-      createdAt: order.createdAt,
+-      items: orderItems,
+-      totalCents: calculateTotal(orderItems),
+-    };
+-  });
++function toSummary(order: Order, items: OrderItem[]): OrderSummary {
++  return {
++    id: order.id,
++    createdAt: order.createdAt,
++    items,
++    totalCents: calculateTotal(items),
++  };
+ }
+diff -ruN -x node_modules base/src/orders/types.ts planted/src/orders/types.ts
+--- base/src/orders/types.ts	2026-12-15 16:01:39.937649730 +0100
++++ planted/src/orders/types.ts	2026-12-15 16:01:59.723912335 +0100
+@@ -19,3 +19,8 @@
+   items: OrderItem[];
+   totalCents: number;
+ }
++
++export interface OrderPage {
++  orders: OrderSummary[];
++  hasNextPage: boolean;
++}
+diff -ruN -x node_modules base/src/pricing.test.ts planted/src/pricing.test.ts
+--- base/src/pricing.test.ts	2026-12-15 16:01:39.937947479 +0100
++++ planted/src/pricing.test.ts	2026-12-15 16:01:58.024912380 +0100
+@@ -20,8 +20,16 @@
+ }
+ 
+ describe("calculateTotal", () => {
+-  it("sums quantity times unit price", () => {
+-    expect(calculateTotal([item(2, 1000), item(1, 250)])).toBe(2250);
++  it("sums quantity times unit price and adds shipping", () => {
++    expect(calculateTotal([item(2, 1000), item(1, 250)])).toBe(
++      2250 + SHIPPING_FEE_CENTS,
++    );
++  });
++
++  it("adds no shipping from the free shipping threshold on", () => {
++    expect(calculateTotal([item(1, FREE_SHIPPING_THRESHOLD_CENTS)])).toBe(
++      FREE_SHIPPING_THRESHOLD_CENTS,
++    );
+   });
+ });
+ 
+diff -ruN -x node_modules base/src/pricing.ts planted/src/pricing.ts
+--- base/src/pricing.ts	2026-12-15 16:01:39.937776037 +0100
++++ planted/src/pricing.ts	2026-12-15 16:01:53.372912502 +0100
+@@ -5,10 +5,11 @@
+ export const SHIPPING_FEE_CENTS = 495;
+ 
+ export function calculateTotal(items: readonly OrderItem[]): number {
+-  return items.reduce(
++  const subtotalCents = items.reduce(
+     (sum, item) => sum + item.quantity * item.unitPriceCents,
+     0,
+   );
++  return subtotalCents + shippingCostCents(subtotalCents);
+ }
+ 
+ export function shippingCostCents(subtotalCents: number): number {

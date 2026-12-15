@@ -24,6 +24,7 @@ agent: it is not loaded into agent context. Agent behavior lives in
 | Commands | `~/.config/opencode/commands/` | When I type `/name` | Repeatable entry points into the workflow |
 | Scripts | `~/.config/opencode/scripts/` | Called by commands | Shared shell helpers (review report paths, default base) |
 | Permissions | `opencode.jsonc` | Always enforced | Hard guardrails (no commit/push, ask before destructive git) |
+| Validation | `validation/` (repo only, not stowed) | When I run it | Mock project with known issues to check reviewer changes |
 | This document | `docs/agentic-workflow.md` | Never (for me) | The process |
 
 Rule of thumb: always-on context costs tokens and attention in every session, so keep it small. Anything situational
@@ -83,6 +84,8 @@ it and defeats the fresh-eyes review.
 `/review-deep` assigns the lenses round-robin to the newest models of the families I am not coding with, so their blind
 spots are less correlated. On a test project with one planted issue per lens, it found all 5 but reported 15 findings;
 `/review` on almost the same code reported 4. More coverage means more triage, so `/review-deep` is not the default.
+That test project lived in `/tmp` and is gone; its successor, with one planted issue per lens and a clean case, is in
+[`validation/`](../validation/README.md). Run it after changing `reviewer.md` or the review commands.
 
 Triage:
 
