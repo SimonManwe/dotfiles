@@ -302,6 +302,18 @@ stow    -v --adopt --restow -t ~ opencode
 git status                                   # adopted files must not differ
 ```
 
+`cli.json` is the exception. OpenCode writes it by replacing the file, which turns the stow symlink into a regular file:
+after saving settings (2026-12-07), and immediately when the file vanished during `stow --adopt` (2026-12-16), that time
+with only the theme left in it. `--restow` aborts on a regular file anyway. If `ls -la ~/.config/opencode/cli.json`
+shows a regular file, copy it back into the repo, check `git diff`, and replace it with the symlink in one rename, so
+the file never disappears:
+
+```sh
+cp ~/.config/opencode/cli.json opencode/.config/opencode/cli.json   # from the dotfiles root
+cd ~/.config/opencode && ln -s ../../projects/personal/dotfiles/opencode/.config/opencode/cli.json .cli.json.tmp &&
+  mv -T .cli.json.tmp cli.json
+```
+
 Edits to the repo files do not reach the running OpenCode service through the stow symlinks. Run `/reload` in the TUI
 after every change to agents or commands, then check that the new text is loaded (the command endpoint only returns
 names and descriptions, so only agent prompts can be checked this way):
