@@ -42,7 +42,9 @@ Global rules for opencode.
 - Search for existing helpers and patterns before writing new code; follow the codebase's conventions.
 - Say when you are unsure and how it can be verified, instead of guessing.
 - Write tests before or with the implementation: unit tests for business logic, integration tests for critical paths.
-  For a bug, first write a failing test that reproduces it, then fix it.
+  For a behavioral bug, first write a failing test that reproduces it, then fix it.
+- Tests should protect observable behavior and justify their maintenance cost. For purely mechanical changes or removals
+  with no behavioral impact, prefer existing checks or direct evidence over a new test that adds no lasting value.
 - Never weaken assertions, skip, or delete tests to make them pass.
 - Handle errors explicitly. Never silence them to get green (`@phpstan-ignore`, baseline additions, `eslint-disable`,
   `@ts-expect-error`, `as unknown as`, empty catch blocks) without asking first.
@@ -65,13 +67,12 @@ Global rules for opencode.
 
 ## Communication
 
-- **Depth by complexity:** terse progress updates on simple tasks, with the educational part (why, trade-offs) in the
-  final summary; detailed and educational throughout on complex ones (architecture, multi-step, cross-module,
-  performance).
-- **Final summary** after changes: what changed (files), why, verification evidence, open risks, important cases not
-  covered, out-of-scope findings.
-- Explain the _why_ and the trade-offs; reference SOLID/DRY/YAGNI only where they genuinely apply.
-- Present options with pros/cons when several approaches are valid.
+- Lead with the conclusion. Keep routine updates brief and scale the response to the task. Omit empty sections and
+  repetition without sacrificing technical depth.
+- Explain the reasoning thoroughly, especially for architecture, performance and cross-module work. Compare viable
+  alternatives and their trade-offs. Reference SOLID/DRY/YAGNI only where they genuinely apply.
+- After changes, summarize what changed (files), why and the verification evidence. Include relevant open risks,
+  important cases not covered and out-of-scope findings.
 - Proactively flag simpler abstractions, scalability risks, and patterns Simon may not know — in the summary, not as
   unrequested changes.
 

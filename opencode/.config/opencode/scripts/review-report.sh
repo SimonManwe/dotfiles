@@ -30,33 +30,6 @@ checked_out_branch() {
 	printf '%s\n' "$branch"
 }
 
-# Branch name without its remote: origin/feat/x -> feat/x.
-without_remote() {
-	name=$1
-	for remote in $(git remote); do
-		case "$name" in
-		"$remote"/*)
-			name=${name#"$remote"/}
-			break
-			;;
-		esac
-	done
-	printf '%s\n' "$name"
-}
-
-# The reviewed branch: the part after the dots of a range (A...B or A..B), unless the scope is an existing path.
-# The checked-out branch when there is no range, or its end is empty or resolves to the checked-out commit.
-reviewed_branch() {
-	head=
-	case "${1:-}" in
-	*..*) [ -e "$1" ] || head=${1##*..} ;;
-	esac
-	if [ -z "$head" ] || [ "$(git rev-parse -q --verify "$head^{commit}" || true)" = "$(git rev-parse HEAD)" ]; then
-		head=$(checked_out_branch)
-	fi
-	without_remote "$head"
-}
-
 # First ticket key in the branch name (OS-10505), otherwise the branch name, usable as a folder name.
 key_for() {
 	ticket=$(printf '%s\n' "$1" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -n 1)
@@ -79,21 +52,58 @@ default_base() {
 	echo none
 }
 
-is_commit() {
-	git rev-parse -q --verify "$1^{commit}" >/dev/null
+commit_id() {
+	git rev-parse -q --verify --end-of-options "$1^{commit}"
 }
 
-# Resolves a review scope: nothing (uncommitted changes), `branch [<base>]`, an existing path (uncommitted changes in
-# it), a ref, or a range. A path wins over a ref of the same name. Prints what the scope covers, the diff to read, and
-# the changed files with paths from the repository root; untracked files are listed as `??`.
+# Like git rev-parse --sq-quote, include the leading space. Keep simple arguments readable.
+shell_arg() {
+	case "$1" in
+	*[!a-zA-Z0-9_./-]*) git rev-parse --sq-quote "$1" ;;
+	*) printf ' %s' "$1" ;;
+	esac
+}
+
+# Freeze both ends of a committed review. A...B starts at the merge base; A..B starts at A.
+resolve_range() {
+	case "$arg" in
+	*...*) left=${arg%%...*} right=${arg#*...} ;;
+	*) left=${arg%%..*} right=${arg#*..} ;;
+	esac
+	[ -n "$left$right" ] || fail "Not a path, ref, or range: $arg"
+	diff_base=$(commit_id "${left:-HEAD}") || fail "Not a path, ref, or range: $arg"
+	review_head=$(commit_id "${right:-HEAD}") || fail "Not a path, ref, or range: $arg"
+	case "$arg" in
+	*...*) diff_base=$(git merge-base "$diff_base" "$review_head") || fail "No merge base for $arg." ;;
+	esac
+	rev=$diff_base..$review_head
+	description="range $arg"
+	context="commit $review_head"
+
+	# File named branches under their own name, even when two branches point at the same commit.
+	ref=$(git rev-parse --verify --symbolic-full-name --end-of-options "${right:-HEAD}")
+	case "$ref" in
+	refs/heads/*) review_branch=${ref#refs/heads/} ;;
+	refs/remotes/*) review_branch=${ref#refs/remotes/*/} ;;
+	*) [ "$review_head" = "$checkout_head" ] || review_branch=$right ;;
+	esac
+}
+
+# Resolve the target the same way for the review and its report folder. An existing path wins over a ref.
 resolve_scope() {
 	arg=${1:-}
+	checkout_branch=$(checked_out_branch)
+	checkout_head=$(commit_id HEAD)
+	review_branch=$checkout_branch
+	review_head=$checkout_head
+	diff_base=$checkout_head
+	context="working tree"
+	rev=HEAD
 	pathspec=
 	untracked=yes
 	case "$arg" in
 	"")
 		description="all uncommitted changes"
-		rev=HEAD
 		;;
 	branch | "branch "*)
 		base=${arg#branch}
@@ -103,34 +113,37 @@ resolve_scope() {
 			[ "$base" != none ] ||
 				fail "No default base branch (tried origin/HEAD, origin/main, origin/master, origin/develop); use \`branch <base>\`."
 		fi
-		is_commit "$base" || fail "Unknown base: $base"
-		rev=$(git merge-base "$base" HEAD) || fail "No merge base between $base and HEAD."
-		rev=$(git rev-parse --short "$rev")
+		base_id=$(commit_id "$base") || fail "Unknown base: $base"
+		diff_base=$(git merge-base "$base_id" "$checkout_head") || fail "No merge base between $base and HEAD."
+		rev=$(git rev-parse --short "$diff_base")
 		description="branch against $base (merge base $rev)"
 		;;
 	*)
 		if [ -e "$arg" ]; then
 			description="uncommitted changes in $arg"
-			pathspec=$arg
-			rev=HEAD
-		else
+			# Shell quoting alone doesn't stop Git matching items[1].txt against items1.txt.
 			case "$arg" in
-			*...*) left=${arg%%...*} right=${arg#*...} description="range $arg" ;;
-			*..*) left=${arg%%..*} right=${arg#*..} description="range $arg" ;;
-			*) left=$arg right= description="ref $arg against the working tree" ;;
+			:*|*'*'*|*'?'*|*'['*|*'\'*) pathspec=":(literal)$arg" ;;
+			*) pathspec=$arg ;;
 			esac
-			[ -n "$left$right" ] || fail "Not a path, ref, or range: $arg"
-			for end in "$left" "$right"; do
-				[ -z "$end" ] || is_commit "$end" || fail "Not a path, ref, or range: $arg"
-			done
-			rev=$arg
+		else
 			untracked=no
+			case "$arg" in
+			*..*) resolve_range ;;
+			*)
+				diff_base=$(commit_id "$arg") || fail "Not a path, ref, or range: $arg"
+				description="ref $arg against the working tree"
+				rev=$arg
+				;;
+			esac
 		fi
 		;;
 	esac
+}
 
+print_scope() {
 	files=$(
-		git diff --name-status "$rev" ${pathspec:+-- "$pathspec"}
+		git diff --name-status "$rev" -- ${pathspec:+"$pathspec"}
 		if [ "$untracked" = yes ]; then
 			git ls-files --others --exclude-standard --full-name -- "${pathspec:-:/}" | awk '{ print "??\t" $0 }'
 		fi
@@ -138,8 +151,11 @@ resolve_scope() {
 	frontend=$(printf '%s\n' "$files" | awk -F '\t' 'NF { print $NF }' |
 		grep -E '\.(tsx?|jsx?|css|scss|twig)$|(^|/)(app|components)/' || true)
 
-	echo "Scope: $description"
-	echo "Diff: git diff $rev${pathspec:+ -- $pathspec}"
+	printf 'Scope: %s\n' "$description"
+	printf 'Checkout branch: %s @ %s\n' "$checkout_branch" "$checkout_head"
+	printf 'Reviewed branch: %s\nReviewed HEAD: %s\n' "$review_branch" "$review_head"
+	printf 'Diff base: %s\nContext: %s\n' "$diff_base" "$context"
+	printf 'Diff: git diff%s%s\n' "$(shell_arg "$rev")" "${pathspec:+ --$(shell_arg "$pathspec")}"
 	if [ "$untracked" = yes ]; then
 		echo "Untracked files: included"
 	else
@@ -161,6 +177,7 @@ case "${1:-}" in
 scope)
 	[ $# -le 2 ] || usage
 	resolve_scope "${2:-}"
+	print_scope
 	;;
 new)
 	[ $# -ge 2 ] || usage
@@ -170,10 +187,10 @@ new)
 	*) usage ;;
 	esac
 	shift 2
-	branch=$(reviewed_branch "${1:-}")
-	run_dir="$repository_dir/$(key_for "$branch")/$(date +%Y-%m-%d_%H%M%S)-$kind"
+	resolve_scope "${1:-}"
+	run_dir="$repository_dir/$(key_for "$review_branch")/$(date +%Y-%m-%d_%H%M%S)-$kind"
 	mkdir -p "$run_dir"
-	printf '%s\n' "$branch" >"$run_dir/branch"
+	printf '%s\n' "$review_branch" >"$run_dir/branch"
 	printf '%s/report.md\n' "$run_dir"
 	;;
 show)

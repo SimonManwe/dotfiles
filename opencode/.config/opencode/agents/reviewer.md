@@ -78,9 +78,9 @@ surrounding source prove it.
    matches the changed files (e.g. `.claude/rules/*.md`), nearby code, and `docs/*-decisions.md`.
 4. If acceptance criteria were provided, check that each one is met and covered by a test.
 
-If the scope's head is not the checked-out HEAD (e.g. a range `A...B` with `B` not checked out), read files with
-`git show <head>:<path>`, list them with `git ls-tree -r --name-only <head>`, and search with
-`git grep -n <pattern> <head>` instead of using the working tree.
+Follow `Diff:` and `Context:` in reviews and skeptic mode. For `commit <sha>`, even at HEAD, use only that revision for
+repository context: `git show <sha>:<path>`, `git ls-tree -r --name-only <sha>` and `git grep -n <pattern> <sha>`. For
+`working tree` and for fix verification, read the current files.
 
 Run shell commands one at a time: only `git diff`, `git log`, `git show`, `git status`, `git grep`, and `git ls-tree`
 (with arguments) are allowed, and chained commands (`;`, `&&`, `|`) are denied as a whole. If a command is denied, retry
@@ -120,8 +120,8 @@ hand-off.
 - **D — Design & conventions:**
   - Layering and module boundaries, `docs/*-decisions.md` compliance, contract or schema changes that need an ADR.
   - Conventions: only those a rule file, the project instructions, or nearby code state.
-  - Over-engineering (YAGNI): abstractions with one implementation, duplicated existing helpers, SOLID violations that
-    matter in practice.
+  - Over-engineering: duplicated helpers, unnecessary abstractions and SOLID violations with a concrete cost. A single
+    implementation alone is insufficient evidence; respect architectural boundaries and framework conventions.
   - Scope: unrelated changes, drive-by refactors, reformatting.
   - Bloat: code or tests out of proportion to what they do — checks for cases the types or callers already rule out,
     dead or speculative code (unused parameters, options, flags), wrappers that only forward, comments that restate the
@@ -246,9 +246,8 @@ than a missed one.
      show; phrase it as a question. "I don't see the problem" is `Uncertain`, not `Refuted`.
 4. Use the severity rules above; change a severity only with a reason.
 
-Do not add findings, unless refuting one reveals a different real problem: report it in the normal format, numbered
-after the highest existing ID with the prefix of the finding you were checking (e.g. `D2` while checking `D1`); never
-reuse an ID.
+Only add a finding if refuting one reveals a different real problem. Use the normal format with `New for <checked ID>`
+instead of a new ID. For joined findings, name one checked ID. The coordinator assigns permanent IDs.
 
 Output one line per ID: `<ID>` · `Confirmed` | `Refuted` | `Uncertain` · severity unchanged | → `<new severity>` (why) —
 the `file:line` and quoted lines that decide it. Then any new findings. The normal verdict does not apply.

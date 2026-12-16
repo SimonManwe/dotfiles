@@ -14,25 +14,33 @@ Review report for this branch:
 Current state:
 
 - Branch: !`git rev-parse --abbrev-ref HEAD`
-- HEAD: !`git rev-parse --short HEAD`
+- HEAD: !`git rev-parse HEAD`
 
 ## 1. Load the findings
 
 - The report above is the source of truth. If there is none, use the findings from this conversation. If neither exists,
   stop and tell me to run `/review` first.
-- If a requested ID does not exist, stop and list the available IDs.
-- If the report's branch or HEAD differs from the current state, stop and ask me: the reviewed code has changed.
+- Resolve new skeptic IDs via the report's mapping to the original text. If an ID is missing or ambiguous, stop and list
+  the available IDs.
+- Compare the current branch and commit with `Reviewed branch` and `Reviewed HEAD`, not `Checkout branch`. For older
+  reports use `Branch: <branch> @ <short HEAD>`. Treat `detached-<short HEAD>` as a detached checkout. If the target
+  differs or is unclear, stop and ask me.
 - Quote the selected findings verbatim before changing anything.
 
 ## 2. Fix each finding
 
-- If you think a finding is wrong, mark it `Disputed`, show the evidence (`file:line`, docs, a test), and change no code
-  for it.
-- If it describes testable behavior, first write a test that reproduces it and run it. It must fail; keep the output. If
-  you cannot make it fail, mark it `Disputed` with what you tried, and change no code for it. If it is not testable
-  (design, naming, scope), say why.
-- Make the smallest change that removes the cause, then rerun the test; it must pass. Keep the output.
-- Change nothing that no selected finding requires. List anything else you notice instead.
+For a behavioral bug, first reproduce it with a failing test. For a non-behavioral change (e.g. naming or removing a
+redundant comment), explain why existing checks or the diff are sufficient.
+
+If you cannot justify a fix, change no code for that ID and record why:
+
+- `Disputed`: concrete counter-evidence contradicts the finding. Cite the code, docs or test.
+- `Unverified`: the investigation was inconclusive. Record what you tried and what evidence is missing. Failure to
+  reproduce alone is not a dispute.
+- `Blocked`: a missing prerequisite prevented verification. Name it and the next step.
+
+Otherwise make the smallest change that removes the cause. Mark it `Fixed` only with evidence: the regression test's
+failing and passing output, or direct evidence for a non-behavioral change. Only fix selected findings.
 
 ## 3. Run the checks
 
@@ -47,12 +55,13 @@ Append to the report file:
 
 | ID | Status | Evidence | Files |
 | --- | --- | --- | --- |
-| R1 | Fixed / Disputed | test name + failing and passing output excerpt, or the reason | changed files |
+| R1 | Fixed / Disputed / Unverified / Blocked | evidence or reason | changed files |
 ```
 
 ## 5. Verify with the reviewer
 
-- Group the IDs by prefix. For each prefix, continue the most recent reviewer session in the report's Reviewers table
+- Verify only `Fixed` and `Disputed` IDs. If there are none, skip to step 6.
+- Group those IDs by prefix. For each prefix, continue the most recent reviewer session in the report's Reviewers table
   for that prefix (subagent tool with that session ID; never the `skeptic` row) and ask it to verify in verification
   mode. Verify all prefixes at once.
 - Resuming only works for reviewers started from this session. If it fails, launch a new `reviewer` with the model from
@@ -64,9 +73,11 @@ Append to the report file:
 
 ## 6. Stop
 
-Show a table of ID, fix status, and reviewer verdict, then any new findings. Then list the IDs in the report (including
-new ones from verifications or the skeptic) that no verification has marked `Resolved` or `Withdrawn` yet, as
-`Still open: …` (or `Still open: none`). IDs the skeptic marked `Refuted` and nobody fixed are not open: list them as
-`Refuted (not fixed): …` instead. IDs that the report's Summary joins with `=` are one finding: if one of them is
-`Resolved` or `Withdrawn`, list the others as resolved too, shown as `S2 (= C1)`. Do not start another round; I decide
-what happens next.
+Show a table of ID, fix status and reviewer verdict (`not reviewed` if skipped), then any new findings.
+
+- Treat IDs joined with `=` in the Summary as one finding. A verification of `Resolved` or `Withdrawn` closes it for all
+  aliases, shown as `S2 (= C1)`.
+- List remaining IDs, including new ones, as `Still open: …` (or `Still open: none`). Keep `Unverified` and `Blocked`
+  open even if the skeptic refuted them. List other unfixed `Refuted` IDs separately as `Refuted (not fixed): …`.
+
+Do not start another round; I decide what happens next.

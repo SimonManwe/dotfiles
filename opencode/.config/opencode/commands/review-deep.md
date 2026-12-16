@@ -10,11 +10,11 @@ Run a thorough review with one `reviewer` subagent per lens. Scope: $ARGUMENTS
 Before choosing the lenses, run these two commands with your shell tool, one at a time, with the same `<scope>`.
 
 `<scope>` is one of the forms the script accepts: nothing (all uncommitted changes), `branch [<base>]`, a path, a ref,
-or a range (`A...B`). If I described the scope in other words, translate it into one of these forms and say so in one
-line, `Scope used: <form>`. For example, "this branch against develop" is `branch develop`, and "the merge commit
-abc1234" is `abc1234^1...abc1234^2`. If my words fit no form or more than one, ask me. Pass anything that is not a
-scope, such as acceptance criteria, to the lens reviewers as context. Write `<scope>` as one single-quoted argument with
-every `'` written as `'\''`; leave it out for all uncommitted changes.
+or a range (`A..B` or `A...B`). Translate free text to one of these forms and say `Scope used: <form>`. For example,
+"this branch against develop" means `branch develop` (includes local changes); `develop...HEAD` is committed only. "The
+merge commit abc1234" means `abc1234^1...abc1234^2`. If my words fit no form or more than one, ask me. Pass any
+acceptance criteria or other context to the lens reviewers. Write `<scope>` as one single-quoted argument with every `'`
+written as `'\''`; leave it out for all uncommitted changes.
 
 1. `sh ~/.config/opencode/scripts/review-report.sh scope '<scope>'` resolves the scope: what it covers, the diff to
    read, whether untracked files belong to it, the changed files, and the frontend files among them. If it fails, stop
@@ -66,10 +66,15 @@ every `'` written as `'\''`; leave it out for all uncommitted changes.
   `Mode: skeptic`, then pass the output of the scope command unchanged and every Blocker and Major finding verbatim, a
   joined entry (`C2 = S1`) once with all its IDs. Pass no verdicts, reasoning, or output instructions of your own. With
   more than 6 such findings, split them into parallel skeptic runs of up to 6.
-- Print `Skeptic: <model> (session: <id>)`.
-- Add the skeptic's verdict to the summary table (`Confirmed`, `Refuted`, or `Uncertain`, plus a severity change if it
-  proposes one) and new findings from it as their own rows. They carry the prefix of the finding it was checking, so
-  `/fix-review` verifies them with that lens. Below the overall verdict, add
+- Print `Skeptic: <model> (session: <id>)` per batch.
+- Only the coordinator assigns permanent IDs to new skeptic findings. Once all batches finish:
+  1. Process findings in batch launch order, then output order.
+  2. Use the checked ID's prefix and the next number above the highest assigned for that prefix, including Minors, Nits,
+     joined IDs and earlier skeptic assignments.
+  3. Record each ID's skeptic session, position among new findings and checked ID in the report.
+- Preserve the raw skeptic output verbatim.
+- Add new findings as their own rows and the skeptic's verdicts (`Confirmed`, `Refuted`, or `Uncertain`, plus any
+  proposed severity change) to the summary table. Below the overall verdict, add
   `After skeptic: <n> confirmed, <k> uncertain, <r> refuted`.
 - The rules of step 4 still apply: refuted findings stay in the table with their verdict, and I decide.
 
@@ -79,16 +84,15 @@ Don't fix anything until I decide.
 
 - Report path: the path printed by the `new` command.
 - Checkout: !`git rev-parse --show-toplevel`
-- Branch: !`git rev-parse --abbrev-ref HEAD`
-- HEAD: !`git rev-parse --short HEAD`
+
+Copy the scope metadata from `Scope:` through `Context:` verbatim, one bullet per line.
 
 ```text
 # Deep review: <checkout directory name>
 
 - Date: <YYYY-MM-DD HH:MM>
 - Checkout: <path>
-- Branch: <branch> @ <HEAD>
-- Scope: <the `Scope:` line of the scope command>
+<scope metadata>
 - Lenses: <letters that ran, plus "F skipped" if applicable>
 
 ## Reviewers
@@ -110,7 +114,8 @@ Don't fix anything until I decide.
 
 ## Skeptic
 
-<skeptic output, verbatim, or "skipped (no Blocker or Major)">
+<new ID mappings, if any: C4 → session <id>, new finding #1 for C1>
+<each skeptic session ID and its verbatim output, or "skipped (no Blocker or Major)">
 ```
 
 If you cannot write the file, say so; the findings stay in this conversation. End with:

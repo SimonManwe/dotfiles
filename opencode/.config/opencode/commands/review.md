@@ -8,11 +8,11 @@ Launch the `reviewer` subagent to review the changes. Scope: $ARGUMENTS
 Before launching the reviewer, run these two commands with your shell tool, one at a time, with the same `<scope>`.
 
 `<scope>` is one of the forms the script accepts: nothing (all uncommitted changes), `branch [<base>]`, a path, a ref,
-or a range (`A...B`). If I described the scope in other words, translate it into one of these forms and say so in one
-line, `Scope used: <form>`. For example, "this branch against develop" is `branch develop`, and "the merge commit
-abc1234" is `abc1234^1...abc1234^2`. If my words fit no form or more than one, ask me. Pass anything that is not a
-scope, such as acceptance criteria, to the reviewer as context. Write `<scope>` as one single-quoted argument with every
-`'` written as `'\''`; leave it out for all uncommitted changes.
+or a range (`A..B` or `A...B`). Translate free text to one of these forms and say `Scope used: <form>`. For example,
+"this branch against develop" means `branch develop` (includes local changes); `develop...HEAD` is committed only. "The
+merge commit abc1234" means `abc1234^1...abc1234^2`. If my words fit no form or more than one, ask me. Pass any
+acceptance criteria or other context to the reviewer. Write `<scope>` as one single-quoted argument with every `'`
+written as `'\''`; leave it out for all uncommitted changes.
 
 1. `sh ~/.config/opencode/scripts/review-report.sh scope '<scope>'` resolves the scope: what it covers, the diff to
    read, whether untracked files belong to it, and the changed files. If it fails, stop and show me its message. If it
@@ -41,18 +41,16 @@ Then save the review report so `/fix-review` can use it, even from a new session
 
 - Report path: the path printed by the `new` command.
 - Checkout: !`git rev-parse --show-toplevel`
-- Branch: !`git rev-parse --abbrev-ref HEAD`
-- HEAD: !`git rev-parse --short HEAD`
 
-Write it in this format, with the reviewer's output copied verbatim:
+Copy the scope metadata from `Scope:` through `Context:` verbatim, one bullet per line. Keep the reviewer's output
+verbatim.
 
 ```text
 # Review: <checkout directory name>
 
 - Date: <YYYY-MM-DD HH:MM>
 - Checkout: <path>
-- Branch: <branch> @ <HEAD>
-- Scope: <the `Scope:` line of the scope command>
+<scope metadata>
 
 ## Reviewers
 

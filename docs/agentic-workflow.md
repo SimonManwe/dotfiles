@@ -43,8 +43,9 @@ Frame → /plan-task → slice → tests first → implement + checks → /revie
    and returns a sliced plan. **Challenge the plan.** It is the cheapest point to catch a wrong approach.
 3. **Slice**: each slice is one diff I can review in ~10–15 minutes, ends green, and maps to ideally one commit. If a
    diff is too big to review properly, the slice was too big.
-4. **Tests first**: a failing test that reproduces the bug or specifies the behavior. **Review tests harder than the
-   implementation** — they are the spec. A wrong test makes wrong code look correct.
+4. **Tests first**: reproduce a behavioral bug or specify new behavior with a failing test. For a purely mechanical
+   change, existing checks or the diff may be enough. **Review tests harder than the implementation** — they are the
+   spec. A wrong test makes wrong code look correct.
 5. **Implement** (Build agent, `Shift+Tab` to cycle agents or `<leader>a` to pick one): one slice at a time.
 6. **Checks** — part of the Definition of Done in `AGENTS.md`: the agent runs lint, static analysis, and tests and shows
    the commands and results. No evidence, no "done"; if it is missing, ask for it.
@@ -52,8 +53,8 @@ Frame → /plan-task → slice → tests first → implement + checks → /revie
      hooks and CI.
 7. **Review** — `/review` launches the read-only reviewer on a **different model family** with fresh context and saves a
    report. For risky changes and before an MR, use `/review-deep` instead (see [Review commands](#review-commands)).
-8. **Triage & fix** — I decide which findings matter. `/fix-review <IDs> [notes]` fixes only those (test first), then
-   the reviewer verifies them once. Anything unresolved comes back to me. Then I review the diff myself in lazygit /
+8. **Triage & fix** — I decide which findings matter. `/fix-review <IDs> [notes]` investigates only those, then the
+   reviewer checks fixes and disputes once. Anything unresolved comes back to me. I review the diff myself in lazygit /
    Neovim.
    - **Rule: never commit code I could not explain to a colleague.**
 9. **Commit** — I write the Conventional Commit message myself and commit via lazygit. Agents are not allowed to commit.
@@ -98,6 +99,12 @@ and defeats the fresh-eyes review.
 | `/review-deep` | 1 per lens: `C` correctness, `S` security, `P` persistence & performance, `D` design, `I` impact outside the diff, `F` frontend (only if frontend files changed); then a skeptic for Blockers and Majors | Risky changes (auth, money, PII, data model, hot paths), before an MR | ~6× `/review`, +1 run with a Blocker or Major |
 | `/fix-review`  | Resumes or relaunches the reviewer per ID prefix                                                                                                                                                         | Findings I picked                                                     | 1 fix round + 1 verification                  |
 
+Both review commands accept free text. `/review this branch against develop` means `branch develop`: compare the merge
+base with my working tree, including untracked files. For committed changes only, I use `/review develop...HEAD`.
+`A...B` starts at the merge base; `A..B` starts at A. Both pin the diff and the surrounding code to the resolved
+commits, even when B is HEAD and I have local edits. A single ref compares against the working tree without untracked
+files.
+
 `/review-deep` assigns the lenses round-robin to the newest models of the families I am not coding with, so their blind
 spots are less correlated. On a test project with one planted issue per lens, it found all 5 but reported 15 findings;
 `/review` on almost the same code reported 4. More coverage means more triage, so `/review-deep` is not the default.
@@ -106,13 +113,13 @@ That test project lived in `/tmp` and is gone; its successor, with one planted i
 
 Triage:
 
-- **Disputed findings:** `/fix-review` must show evidence (a test it could not make fail, `file:line`); the reviewer
-  answers `Withdrawn` or `Upheld`. I make the final call.
+- **Fix outcomes:** `Fixed` needs evidence that the cause is gone. `Disputed` needs counter-evidence; the reviewer
+  answers `Withdrawn` or `Upheld`. Failure to reproduce alone is `Unverified`. A missing prerequisite, such as an
+  unavailable test database, is `Blocked`. These last two stay open with the missing evidence or next step recorded.
 - **Skeptic (`/review-deep` only):** my own coding model, in a fresh session, tries to refute every Blocker and Major
   before I read them. It differs from the lens models, so it does not repeat their misreadings; but it shares the blind
   spots of the code's author. `Refuted` needs quoted counter-evidence, "I don't see it" is only `Uncertain`, and refuted
-  findings stay in the table and can still be fixed by ID. Check the counter-evidence before dropping a finding. New
-  findings from it take the prefix of the finding it was checking, so `/fix-review` verifies them with that lens. Its
+  findings stay in the table and can still be fixed by ID. Check the counter-evidence before dropping a finding. Its
   questions can rest on wrong premises too (it once claimed CI had no PHPStan job, missing the `include:` list).
 - **Severity follows a rubric** in `reviewer.md`: effects that cannot be undone (wrong person's data, wrong data sent
   out, a stopped production process) stay Blocker even when rare. Before the rubric, the same duplicated helper was
@@ -137,11 +144,13 @@ Triage:
   branch. `<ticket or branch>` is the first ticket key in the reviewed branch name (`OS-10505`), otherwise the branch
   name. For a range (`A...B`) the reviewed branch is `B`, so a colleague's branch is filed under its ticket even when I
   am on another branch. A commit range is filed under the commit (`450c9d1d94^2` → `450c9d1d94-2`).
-- `/fix-review` reads the newest report for the checked-out branch, so it works in a new session or after compaction.
-  Each run folder records its reviewed branch, so two branches of the same ticket don't pick up each other's reports. It
-  stops if the branch or HEAD changed since the review.
-- Finding IDs never change and are never reused: `R` for `/review`, the lens letter for `/review-deep`. Duplicates
-  across lenses are joined (`C1 = S2`) and resolved together.
+- Reports record the checkout separately from the reviewed branch and commit, the diff base and the source of context.
+  `/fix-review` reads the newest report for the checked-out branch and compares my branch and HEAD with the reviewed
+  target. This works after switching to a colleague's reviewed branch. It doesn't detect uncommitted edits since review.
+- Finding IDs are unique within a report: `R` for `/review`, the lens letter for `/review-deep`. Duplicates across
+  lenses are joined (`C1 = S2`) and resolved together. After all skeptic batches finish, the coordinator numbers new
+  findings after the highest ID in their lens and links each to the original skeptic output. If the skeptic only saw
+  `C1` but the lens also reported `C2` and `C3`, the next ID is `C4`.
 - Every fix round and verification is appended to the report, with the reviewer session ID.
 - A session can only resume reviewers it started itself. In a new session, `/fix-review` starts a new reviewer with the
   same model and lens and adds it to the Reviewers table.
@@ -201,7 +210,7 @@ Entry points: @src/Pyz/Client/Availability, follow the caching pattern in @src/P
 - [ ] **Silent failures** — catch-and-log, `?? []`, `@phpstan-ignore`, baseline additions, `eslint-disable`,
       `as unknown as`.
 - [ ] **Scope creep** — unrelated changes, drive-by refactors, reformatting.
-- [ ] **Over-engineering** — interfaces/factories with one implementation (YAGNI).
+- [ ] **Over-engineering** — what would removing an abstraction improve, and would it preserve the module boundary?
 - [ ] **Bloat** — code or tests out of proportion to what they do: forwarding wrappers, redundant checks, unused
       parameters, comments that restate the code.
 - [ ] **Duplication** — new helper instead of reusing an existing one.
@@ -222,7 +231,8 @@ Entry points: @src/Pyz/Client/Availability, follow the caching pattern in @src/P
 
 Why: delegating the thinking I want to learn atrophies exactly that skill. Senior judgment is built by making decisions
 and living with their consequences. The `mentor` agent (`<leader>a` to select it) cannot edit files and gives escalating
-hints instead of solutions.
+hints instead of solutions. It asks me to predict behavior when that's the learning goal and answers factual questions
+directly.
 
 ## 8. Safety & permissions
 
@@ -276,8 +286,8 @@ Things I am watching before turning them into rules (detect before prevent):
   finding. Other skills stay denied: with all skills allowed, reviewers loaded Spryker's `code-review` workflow skill,
   and the agent rule overrode the project's own skill denies. Watch whether a review hits the step limit.
 - **Heavy tests from `/fix-review`:** once wrote a 40-line test that re-runs the test binary to prove a removed
-  `eprintln!` stays removed. Rule candidate if it recurs: "write a test only if it is worth keeping; for removals the
-  diff is the evidence."
+  `eprintln!` stays removed. Watch whether the proportional testing rule avoids this overhead without losing useful
+  regression tests.
 - **Bloat check:** the reviewer checklist item caught all 4 planted cases (and stayed quiet on the debatable test
   above). Lens `D` and the proportionality note in verification mode are still unproven.
 - **Out-of-lens severity:** Gemini once raised out-of-lens findings to Blocker, then the only severity allowed across
