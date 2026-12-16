@@ -1,13 +1,18 @@
 #!/bin/sh
-# Review report paths, used by /review, /review-deep and /fix-review.
+# Review scopes and report paths, used by /review, /review-deep and /fix-review.
 # Layout: <documents>/reviews/<repository>/<ticket or branch>/<YYYY-MM-DD_HHMMSS>-<review|deep>/report.md
 # <repository> is the main checkout's directory name, so worktrees of one repository share it. Each run folder records
 # the reviewed branch in `branch`, so `show` keeps branches of the same ticket apart.
 set -eu
 
 usage() {
-	echo "usage: review-report.sh new <review|deep> [scope] | show | base" >&2
+	echo "usage: review-report.sh scope [scope] | new <review|deep> [scope] | show" >&2
 	exit 2
+}
+
+fail() {
+	echo "$1" >&2
+	exit 1
 }
 
 documents=$(xdg-user-dir DOCUMENTS 2>/dev/null || true)
@@ -74,7 +79,89 @@ default_base() {
 	echo none
 }
 
+is_commit() {
+	git rev-parse -q --verify "$1^{commit}" >/dev/null
+}
+
+# Resolves a review scope: nothing (uncommitted changes), `branch [<base>]`, an existing path (uncommitted changes in
+# it), a ref, or a range. A path wins over a ref of the same name. Prints what the scope covers, the diff to read, and
+# the changed files with paths from the repository root; untracked files are listed as `??`.
+resolve_scope() {
+	arg=${1:-}
+	pathspec=
+	untracked=yes
+	case "$arg" in
+	"")
+		description="all uncommitted changes"
+		rev=HEAD
+		;;
+	branch | "branch "*)
+		base=${arg#branch}
+		base=${base# }
+		if [ -z "$base" ]; then
+			base=$(default_base)
+			[ "$base" != none ] ||
+				fail "No default base branch (tried origin/HEAD, origin/main, origin/master, origin/develop); use \`branch <base>\`."
+		fi
+		is_commit "$base" || fail "Unknown base: $base"
+		rev=$(git merge-base "$base" HEAD) || fail "No merge base between $base and HEAD."
+		rev=$(git rev-parse --short "$rev")
+		description="branch against $base (merge base $rev)"
+		;;
+	*)
+		if [ -e "$arg" ]; then
+			description="uncommitted changes in $arg"
+			pathspec=$arg
+			rev=HEAD
+		else
+			case "$arg" in
+			*...*) left=${arg%%...*} right=${arg#*...} description="range $arg" ;;
+			*..*) left=${arg%%..*} right=${arg#*..} description="range $arg" ;;
+			*) left=$arg right= description="ref $arg against the working tree" ;;
+			esac
+			[ -n "$left$right" ] || fail "Not a path, ref, or range: $arg"
+			for end in "$left" "$right"; do
+				[ -z "$end" ] || is_commit "$end" || fail "Not a path, ref, or range: $arg"
+			done
+			rev=$arg
+			untracked=no
+		fi
+		;;
+	esac
+
+	files=$(
+		git diff --name-status "$rev" ${pathspec:+-- "$pathspec"}
+		if [ "$untracked" = yes ]; then
+			git ls-files --others --exclude-standard --full-name -- "${pathspec:-:/}" | awk '{ print "??\t" $0 }'
+		fi
+	)
+	frontend=$(printf '%s\n' "$files" | awk -F '\t' 'NF { print $NF }' |
+		grep -E '\.(tsx?|jsx?|css|scss|twig)$|(^|/)(app|components)/' || true)
+
+	echo "Scope: $description"
+	echo "Diff: git diff $rev${pathspec:+ -- $pathspec}"
+	if [ "$untracked" = yes ]; then
+		echo "Untracked files: included"
+	else
+		echo "Untracked files: not part of this scope"
+	fi
+	if [ -n "$files" ]; then
+		printf 'Changed files:\n%s\n' "$files"
+	else
+		echo "Changed files: none"
+	fi
+	if [ -n "$frontend" ]; then
+		printf 'Frontend files:\n%s\n' "$frontend"
+	else
+		echo "Frontend files: none"
+	fi
+}
+
 case "${1:-}" in
+scope)
+	[ $# -le 2 ] || usage
+	resolve_scope "${2:-}"
+	;;
 new)
 	[ $# -ge 2 ] || usage
 	kind=$2
@@ -88,9 +175,6 @@ new)
 	mkdir -p "$run_dir"
 	printf '%s\n' "$branch" >"$run_dir/branch"
 	printf '%s/report.md\n' "$run_dir"
-	;;
-base)
-	default_base
 	;;
 show)
 	branch=$(checked_out_branch)

@@ -5,22 +5,20 @@ agent: build
 
 Launch the `reviewer` subagent to review the changes. Scope: $ARGUMENTS
 
-Resolve the scope first:
+Before launching the reviewer, run these two commands with your shell tool, one at a time, with the same `<scope>`.
 
-- None: all uncommitted changes against HEAD, including untracked files. Changed files: the uncommitted changes below.
-- `branch [<base>]`: everything the branch would contain if committed now. Base: `<base>` if given, otherwise the
-  default base below; if it is `none`, stop and ask me. Diff against `git merge-base <base> HEAD`, plus untracked
-  files. Changed files: `git diff --stat <merge base>` plus untracked files.
-- A ref or range (e.g. `main...HEAD`): as given. Changed files: `git diff --stat <scope>`.
-- A path: its uncommitted changes against HEAD, including its untracked files. Changed files:
-  `git diff HEAD --stat -- <path>` plus its untracked files.
+`<scope>` is one of the forms the script accepts: nothing (all uncommitted changes), `branch [<base>]`, a path, a ref,
+or a range (`A...B`). If I described the scope in other words, translate it into one of these forms and say so in one
+line, `Scope used: <form>`. For example, "this branch against develop" is `branch develop`, and "the merge commit
+abc1234" is `abc1234^1...abc1234^2`. If my words fit no form or more than one, ask me. Pass anything that is not a
+scope, such as acceptance criteria, to the reviewer as context. Write `<scope>` as one single-quoted argument with every
+`'` written as `'\''`; leave it out for all uncommitted changes.
 
-Default base: !`sh ~/.config/opencode/scripts/review-report.sh base`
-
-Before launching the reviewer, create the report folder: run
-`sh ~/.config/opencode/scripts/review-report.sh new review '<scope>'` with your shell tool. `<scope>` is the scope
-exactly as I gave it, as one single-quoted argument with every `'` written as `'\''`; leave the argument out if I gave
-none. It prints the report path.
+1. `sh ~/.config/opencode/scripts/review-report.sh scope '<scope>'` resolves the scope: what it covers, the diff to
+   read, whether untracked files belong to it, and the changed files. If it fails, stop and show me its message. If it
+   lists no changed files, stop and tell me.
+2. `sh ~/.config/opencode/scripts/review-report.sh new review '<scope>'` creates the report folder and prints the report
+   path.
 
 Model selection (do not skip):
 
@@ -33,15 +31,15 @@ Model selection (do not skip):
 
 Context for the reviewer:
 
-- Pass the resolved scope, its changed files, and the task's acceptance criteria if known.
-- Do not pass your own reasoning, justifications, claims that the code works, or output instructions: the reviewer
-  agent defines its own output format.
+- Pass the output of the scope command unchanged, and the task's acceptance criteria if known.
+- Do not pass your own reasoning, justifications, claims that the code works, or output instructions: the reviewer agent
+  defines its own output format.
 
 Relay the findings unchanged. Don't fix anything until I decide.
 
 Then save the review report so `/fix-review` can use it, even from a new session:
 
-- Report path: the path printed before the review.
+- Report path: the path printed by the `new` command.
 - Checkout: !`git rev-parse --show-toplevel`
 - Branch: !`git rev-parse --abbrev-ref HEAD`
 - HEAD: !`git rev-parse --short HEAD`
@@ -54,7 +52,7 @@ Write it in this format, with the reviewer's output copied verbatim:
 - Date: <YYYY-MM-DD HH:MM>
 - Checkout: <path>
 - Branch: <branch> @ <HEAD>
-- Scope: <resolved scope, or "all uncommitted changes"; for a branch, include the base and merge base>
+- Scope: <the `Scope:` line of the scope command>
 
 ## Reviewers
 
@@ -69,9 +67,3 @@ Write it in this format, with the reviewer's output copied verbatim:
 
 If you cannot write the file, say so; the findings stay in this conversation. End with:
 `Next: /fix-review <IDs> [notes]`.
-
-Uncommitted changes:
-
-!`git status --short`
-
-!`git diff HEAD --stat`

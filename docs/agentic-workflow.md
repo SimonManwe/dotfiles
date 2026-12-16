@@ -22,7 +22,7 @@ agent: it is not loaded into agent context. Agent behavior lives in
 | Skills | `~/.config/opencode/skills/` | On demand | Workflows for specific situations (`adr`) |
 | Agents | `~/.config/opencode/agents/` | When selected/launched | Roles with their own prompt + permissions |
 | Commands | `~/.config/opencode/commands/` | When I type `/name` | Repeatable entry points into the workflow |
-| Scripts | `~/.config/opencode/scripts/` | Called by commands | Shared shell helpers (review report paths, default base) |
+| Scripts | `~/.config/opencode/scripts/` | Called by commands | Shared shell helpers (review scope, report paths) |
 | Permissions | `opencode.jsonc` | Always enforced | Hard guardrails (no commit/push, ask before destructive git) |
 | Validation | `validation/` (repo only, not stowed) | When I run it | Mock project with known issues to check reviewer changes |
 | This document | `docs/agentic-workflow.md` | Never (for me) | The process |
@@ -309,3 +309,6 @@ separate.
 Never put `$ARGUMENTS` inside a `` !`…` `` block. OpenCode inserts the arguments as raw text and runs the block before
 any permission check or policy, and arguments can carry shell syntax: git allows `;`, `$`, `&`, and `()` in branch
 names. Let the agent run such commands with its shell tool instead.
+
+After changing `scripts/review-report.sh`, run its tests: `sh ~/.config/opencode/scripts/review-report.test.sh`. They
+build throwaway repositories in a temporary directory, with the global git config switched off.

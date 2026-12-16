@@ -1,35 +1,33 @@
 ---
-description: Thorough review with one focused reviewer per lens (correctness, security, persistence & performance, design, impact, frontend) and a skeptic for Blockers and Majors
+description:
+  Thorough review with one focused reviewer per lens (correctness, security, persistence & performance, design, impact,
+  frontend) and a skeptic for Blockers and Majors
 agent: build
 ---
 
 Run a thorough review with one `reviewer` subagent per lens. Scope: $ARGUMENTS
 
-Resolve the scope first:
+Before choosing the lenses, run these two commands with your shell tool, one at a time, with the same `<scope>`.
 
-- None: all uncommitted changes against HEAD, including untracked files. Changed files: the uncommitted changes below.
-- `branch [<base>]`: everything the branch would contain if committed now. Base: `<base>` if given, otherwise the
-  default base below; if it is `none`, stop and ask me. Diff against `git merge-base <base> HEAD`, plus untracked
-  files. Changed files: `git diff --stat <merge base>` plus untracked files.
-- A ref or range (e.g. `main...HEAD`): as given. Changed files: `git diff --stat <scope>`.
-- A path: its uncommitted changes against HEAD, including its untracked files. Changed files:
-  `git diff HEAD --stat -- <path>` plus its untracked files.
+`<scope>` is one of the forms the script accepts: nothing (all uncommitted changes), `branch [<base>]`, a path, a ref,
+or a range (`A...B`). If I described the scope in other words, translate it into one of these forms and say so in one
+line, `Scope used: <form>`. For example, "this branch against develop" is `branch develop`, and "the merge commit
+abc1234" is `abc1234^1...abc1234^2`. If my words fit no form or more than one, ask me. Pass anything that is not a
+scope, such as acceptance criteria, to the lens reviewers as context. Write `<scope>` as one single-quoted argument with
+every `'` written as `'\''`; leave it out for all uncommitted changes.
 
-Default base: !`sh ~/.config/opencode/scripts/review-report.sh base`
-
-Before choosing the lenses, create the report folder: run
-`sh ~/.config/opencode/scripts/review-report.sh new deep '<scope>'` with your shell tool. `<scope>` is the scope
-exactly as I gave it, as one single-quoted argument with every `'` written as `'\''`; leave the argument out if I gave
-none. It prints the report path.
+1. `sh ~/.config/opencode/scripts/review-report.sh scope '<scope>'` resolves the scope: what it covers, the diff to
+   read, whether untracked files belong to it, the changed files, and the frontend files among them. If it fails, stop
+   and show me its message. If it lists no changed files, stop and tell me.
+2. `sh ~/.config/opencode/scripts/review-report.sh new deep '<scope>'` creates the report folder and prints the report
+   path.
 
 ## 1. Choose the lenses
 
 - Always run `C` (correctness & tests), `S` (security & compliance), `P` (persistence & performance), `D` (design &
   conventions), and `I` (impact outside the diff).
-- Run `F` (frontend & accessibility) only if frontend files changed. Otherwise state `F skipped: no frontend changes`.
-- Frontend files among the uncommitted changes:
-  !`{ git diff HEAD --name-only; git ls-files --others --exclude-standard; } | grep -E '\.(tsx?|jsx?|css|scss|twig)$|(^|/)(app|components)/' || echo none`
-- With a scope, apply the same pattern to its changed files instead.
+- Run `F` (frontend & accessibility) only if the scope command lists frontend files. Otherwise state
+  `F skipped: no frontend changes`.
 
 ## 2. Choose a model per lens
 
@@ -41,10 +39,10 @@ none. It prints the report path.
 
 ## 3. Launch the reviewers
 
-- Launch all lens reviewers at once. Start each prompt with `Lens: <letter>`, then pass the resolved scope, its changed
-  files, and the task's acceptance criteria if known.
-- Do not pass your own reasoning, justifications, claims that the code works, or output instructions: the reviewer
-  agent defines its own output format.
+- Launch all lens reviewers at once. Start each prompt with `Lens: <letter>`, then pass the output of the scope command
+  unchanged and the task's acceptance criteria if known.
+- Do not pass your own reasoning, justifications, claims that the code works, or output instructions: the reviewer agent
+  defines its own output format.
 - Print one line per lens: `Lens <letter>: <model> (session: <id>)`.
 - Wait until every reviewer has finished before you merge. If one fails, say which and why, and merge the others.
 
@@ -63,9 +61,9 @@ none. It prints the report path.
 
 - If the merged findings contain no Blocker or Major, state `Skeptic: skipped (no Blocker or Major)` and go on.
 - Otherwise launch one `reviewer` subagent without a model, so it runs on your own model. Start its prompt with
-  `Mode: skeptic`, then pass the resolved scope, its changed files, and every Blocker and Major finding verbatim, a
-  joined entry (`C2 = S1`) once with all its IDs. Pass no verdicts, reasoning, or output instructions of your own.
-  With more than 6 such findings, split them into parallel skeptic runs of up to 6.
+  `Mode: skeptic`, then pass the output of the scope command unchanged and every Blocker and Major finding verbatim, a
+  joined entry (`C2 = S1`) once with all its IDs. Pass no verdicts, reasoning, or output instructions of your own. With
+  more than 6 such findings, split them into parallel skeptic runs of up to 6.
 - Print `Skeptic: <model> (session: <id>)`.
 - Add the skeptic's verdict to the summary table (`Confirmed`, `Refuted`, or `Uncertain`, plus a severity change if it
   proposes one) and new findings from it as their own rows. They carry the prefix of the finding it was checking, so
@@ -77,7 +75,7 @@ Don't fix anything until I decide.
 
 ## 6. Save the report
 
-- Report path: the path printed before the review.
+- Report path: the path printed by the `new` command.
 - Checkout: !`git rev-parse --show-toplevel`
 - Branch: !`git rev-parse --abbrev-ref HEAD`
 - HEAD: !`git rev-parse --short HEAD`
@@ -88,7 +86,7 @@ Don't fix anything until I decide.
 - Date: <YYYY-MM-DD HH:MM>
 - Checkout: <path>
 - Branch: <branch> @ <HEAD>
-- Scope: <resolved scope, or "all uncommitted changes"; for a branch, include the base and merge base>
+- Scope: <the `Scope:` line of the scope command>
 - Lenses: <letters that ran, plus "F skipped" if applicable>
 
 ## Reviewers
@@ -115,9 +113,3 @@ Don't fix anything until I decide.
 
 If you cannot write the file, say so; the findings stay in this conversation. End with:
 `Next: /fix-review <IDs> [notes]`.
-
-Uncommitted changes:
-
-!`git status --short`
-
-!`git diff HEAD --stat`
