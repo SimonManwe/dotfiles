@@ -55,7 +55,9 @@ every `'` written as `'\''`; leave it out for all uncommitted changes.
 - Show a table sorted by severity (Blocker, Major, Minor, Nit; findings from several lenses first): IDs, severity,
   `file:line`, the issue line verbatim, lenses.
 - Below it, the full text of every Blocker and Major finding, verbatim. Minor and Nit details are in the report.
-- Then each lens's "could not verify" list and verdict, verbatim. Overall verdict: `changes needed` if any lens says so.
+- Then each lens's `Not reviewed` lines, "could not verify" list, and verdict, verbatim. Overall verdict:
+  `changes needed` if any lens says so, otherwise `incomplete` if any lens says so or failed, otherwise
+  `ready to commit`.
 
 ## 5. Skeptic
 

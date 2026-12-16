@@ -281,6 +281,15 @@ Things I am watching before turning them into rules (detect before prevent):
   GPT-6.1 Sol, 2026-12-15), 2 of 2 `/review` runs still reported the per-item storage reads (Major) and the missing
   plugin interface (Minor), both citing `.claude/rules/performance.md`. Watch whether Spryker-specific findings drop on
   other branches.
+- **Security lens and model safeguards:** since GPT-6.3 Astra (released 2026-12-11) became the newest GPT, `/review`
+  picks it, and it missed the planted IDOR in 2 of 2 [validation](../validation/README.md) runs: once noting "Security
+  vulnerability discovery was not performed", once silently. OpenAI's Daybreak docs limit reduced cyber refusals for
+  GPT-6.3 Astra to Daybreak Red. Reviewers now list every new or changed entry point under **Access checks**, start with
+  `Not reviewed: …` lines for anything they leave out, and answer `incomplete` instead of `ready to commit`. With that,
+  GPT-6.3 Astra declared the gap in 2 of 2 planted runs ("outside the permitted review scope") and checked access
+  without objection on the clean case, which adds no endpoint. When a review says `Not reviewed` for security, rerun it
+  with `/review-deep`: the S lens lands on Gemini when I code with Claude. No automatic fallback for now (2026-12-16);
+  add one that reruns the skipped lens on the next family if rerunning by hand becomes routine.
 
 ## Setup
 

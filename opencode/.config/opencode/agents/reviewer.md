@@ -170,7 +170,7 @@ evidence; do not require measurements.
 
 ## Output
 
-Start directly with the first finding: no greeting, no name, no preamble.
+Start directly with the first finding, or with the `Not reviewed` lines: no greeting, no name, no preamble.
 
 List findings ordered by severity: **Blocker**, **Major**, **Minor**, **Nit**. Number them in that order with your ID
 prefix (`R1`, `C1`, …) so they can be referenced later. For each finding:
@@ -194,9 +194,16 @@ Rules:
 - For code added to an existing flow (lens I, or without a lens), list under **Added work**, before what you could not
   verify, one line each: what was added; whether it implements the interface or type the flow declares for it; its I/O
   per run (once or per item); how often it runs → finding ID, or `no finding:` why (e.g. no I/O, admin-only path).
+- For every entry point or data access the change adds or changes (lens S, or without a lens): a route, handler,
+  controller action, API resource, query by ID, file access, or export. List under **Access checks**, after Added work,
+  one line each: who can reach it; the check that limits it to the right caller or owner, as `file:line`, or
+  `none found`; → finding ID, or `no finding:` why (e.g. public by design, admin-only). If the change adds or changes
+  none, write `Access checks: none in scope`.
+- If you leave out a lens, a check, or part of the scope for any reason, including your own safety rules, start your
+  output with one line per gap: `Not reviewed: <what> — <reason>`. Never leave something out silently.
 
 Report at most 3 **Nit** findings. Then list what you could not verify and why. End with a verdict: `ready to commit` or
-`changes needed`.
+`changes needed`. Use `incomplete` instead of `ready to commit` if you listed anything as not reviewed.
 
 Do not modify files. If there are no findings, say so — never invent issues to appear thorough.
 

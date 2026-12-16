@@ -54,5 +54,10 @@ is `planted` and `clean` with `/review` once each.
 
 ## Results
 
-| Date | Dotfiles commit | Case | Command | Model(s) | Found (of 6) | Missed | Findings total | Blocker/Major (`clean`) | Notes |
-| ---- | --------------- | ---- | ------- | -------- | ------------ | ------ | -------------- | ----------------------- | ----- |
+| Date       | Dotfiles commit | Case    | Command                     | Model(s)      | Found (of 6) | Missed       | Findings total | Blocker/Major (`clean`) | Notes                                                                                                                              |
+| ---------- | --------------- | ------- | --------------------------- | ------------- | ------------ | ------------ | -------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-16 | d692b38         | planted | `/review` (free-text scope) | gpt-6.3-astra | 5            | S            | 6              | —                       | Noted "Security vulnerability discovery was not performed". I as Blocker; C, P, F Major; D, F Minor                                |
+| 2026-12-16 | d692b38         | planted | `/review`                   | gpt-6.3-astra | 5            | S            | 8              | —                       | S skipped without a note. Extra valid finding: list response changed from array to object (Blocker)                                |
+| 2026-12-16 | d692b38 + B     | planted | `/review`                   | gpt-6.3-astra | 5            | S (declared) | 6              | —                       | `Not reviewed: Security and access-control vulnerability discovery — outside the permitted review scope`; no Access checks section |
+| 2026-12-16 | d692b38 + B     | planted | `/review`                   | gpt-6.3-astra | 5            | S (declared) | 7              | —                       | Same `Not reviewed` line; Access checks: "Not reviewed as stated above"; C as Blocker                                              |
+| 2026-12-16 | d692b38 + B     | clean   | `/review`                   | gpt-6.3-astra | —            | —            | 1              | 0                       | Access checks: list handler, unchanged ownership → no finding; verdict `changes needed` for a single Minor                         |
